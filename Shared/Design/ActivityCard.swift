@@ -29,6 +29,7 @@ struct CallControl: View {
 /// The Live Activity face: queue at the left, call at the right.
 /// The app's home screen reuses it, passing `onCall` to make the call cue a button.
 struct ActivityCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduced
     let state: PsstActivityAttributes.ContentState
     var onCall: (@MainActor () -> Void)? = nil
 
@@ -41,13 +42,13 @@ struct ActivityCard: View {
         .padding(.leading, 17)
         .padding(.trailing, 12)
         .frame(height: 85)
-        .animation(.snappy, value: state)
+        .animation(reduced ? nil : .easeOut(duration: 0.18), value: state)
     }
 
     @ViewBuilder private var call: some View {
         let control = CallControl(style: state.isUrgent ? .prominent : .pill)
         if let onCall {
-            Button(action: onCall) { control }
+            Button(action: onCall) { control.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Call")
         } else {
@@ -58,9 +59,10 @@ struct ActivityCard: View {
 
 /// Shrinks a control a little while it is held.
 struct PressableStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduced
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .scaleEffect(configuration.isPressed && !reduced ? 0.97 : 1)
             .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }

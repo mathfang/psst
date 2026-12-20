@@ -1,39 +1,31 @@
 import SwiftUI
 
-@main
-struct PsstApp: App {
-    @State private var session = CallSession(provider: SampleNoticeProvider(), performer: SimulatedPerformer())
-    @State private var liveActivity = LiveActivityController()
+@main struct PsstApp: App {
+    @StateObject private var session = CallSession()
+    @StateObject private var voice = CallVoice()
+    @StateObject private var activity = LiveActivityController()
+    @Environment(\.scenePhase) private var scene
+    @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some Scene {
         WindowGroup {
-            RootView(session: session)
-                .task { await session.load() }
-                .task(id: session.snapshot) { await liveActivity.show(session.snapshot) }
-                .onOpenURL { url in
-                    if url == DeepLink.call { session.start() }
+            ZStack {
+                Palette.backdrop.ignoresSafeArea()
+                switch session.phase {
+                case .idle: HomeView(session: session, activity: activity)
+                case .asking, .performing: CallView(session: session, voice: voice)
+                case .finished: ReceiptsView(session: session)
                 }
-        }
-    }
-}
-
-/// Home when idle, the call while it runs.
-struct RootView: View {
-    let session: CallSession
-
-    var body: some View {
-        ZStack {
-            Palette.backdrop.ignoresSafeArea()
-            switch session.phase {
-            case .idle:
-                HomeView(session: session)
-                    .transition(.opacity)
-            case .asking, .performing:
-                CallView(session: session)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
+            .preferredColorScheme(.dark)
+            .animation(reduced ? nil : .easeOut(duration: 0.18), value: session.phase == .idle)
+            .task(id: session.snapshot) { await activity.show(session.snapshot) }
+            .onChange(of: session.revision) { voice.update() }
+            .onChange(of: scene) {
+                if scene == .background { voice.stop() }
+                if scene == .active { Task { await activity.show(session.snapshot) } }
+            }
+            .onOpenURL { if $0 == DeepLink.call { session.start() } }
         }
-        .animation(.smooth, value: session.phase)
-        .preferredColorScheme(.dark)
     }
 }

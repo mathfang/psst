@@ -25,11 +25,4 @@ enum Highlighted {
         flush()
         return result
     }
-
-    /// Replaces {0}, {1}… with the given words.
-    static func fill(_ template: String, with words: [String]) -> String {
-        words.enumerated().reduce(template) { text, word in
-            text.replacingOccurrences(of: "{\(word.offset)}", with: word.element)
-        }
-    }
 }

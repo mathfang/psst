@@ -76,7 +76,7 @@ import Foundation
         pause()
         var ids = catalog.map(\.id)
         if let first, let i = ids.firstIndex(of: first) {
-            ids = Array(ids[i...]) + Array(ids[..<i])
+            ids = Array(ids[i...])
         }
         progress = Progress(pending: ids)
         changed()

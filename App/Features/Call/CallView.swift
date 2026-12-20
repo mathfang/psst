@@ -1,90 +1,115 @@
 import SwiftUI
 
-/// The call screen: the question and its options at the top, the controls and queue at the bottom.
 struct CallView: View {
-    let session: CallSession
+    @ObservedObject var session: CallSession
+    @ObservedObject var voice: CallVoice
+    @State private var pairing = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    @FocusState private var controlsFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            CallContent(session: session)
-            Spacer(minLength: 24)
-            CallControls(session: session)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Palette.surface, in: .rect(cornerRadius: 48, style: .continuous))
-        .padding(10)
-        .sensoryFeedback(.selection, trigger: session.phase)
-    }
-}
-
-/// The words of the moment: the question, then the line shown while it is carried out.
-private struct CallContent: View {
-    let session: CallSession
-
-    var body: some View {
-        switch session.phase {
-        case .idle:
-            EmptyView()
-        case .asking(let notice, _):
-            VStack(alignment: .leading, spacing: 20) {
-                PromptView(text: notice.prompt, accent: notice.accent, isDimmed: session.pick?.isUnderway ?? false)
-                if let pick = session.pick {
-                    OptionStack(pick: pick, accent: notice.accent)
+        GeometryReader { proxy in
+            let compact = proxy.size.height < 630 || typeSize.isAccessibilitySize
+            let diameter = compact ? CGFloat(58) : min(84, proxy.size.width * 0.22)
+            VStack(spacing: 8) {
+                toolbar
+                if let notice = session.current, let draft = session.draft {
+                    ScrollViewReader { reader in
+                        ScrollView {
+                            CallContent(notice: notice, draft: draft, busy: session.isBusy)
+                                .frame(maxWidth: .infinity, alignment: .leading).id("question")
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .onChange(of: session.current?.id) { reader.scrollTo("question", anchor: .top) }
+                    }
+                    CallControls(session: session, notice: notice, draft: draft, diameter: diameter)
                 }
             }
-        case .performing(let notice, let summary):
-            PromptView(text: summary, accent: notice.accent)
-                .padding(.top, 52)
+            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
+            .background(Palette.surface, in: RoundedRectangle(cornerRadius: 46, style: .continuous))
+            .padding(10)
         }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($controlsFocused)
+        .onAppear { controlsFocused = true }
+        .onKeyPress(.leftArrow) { session.apply(.step(-1)); return .handled }
+        .onKeyPress(.rightArrow) { session.apply(.step(1)); return .handled }
+        .onKeyPress(.return) { session.apply(.confirm); return .handled }
+        .sheet(isPresented: $pairing, onDismiss: { controlsFocused = true }) {
+            PairingView { code in voice.connect(code, to: session) }
+        }
+        .alert("Voice paused", isPresented: Binding(get: { voice.error != nil }, set: { if !$0 { voice.error = nil } })) {
+            Button("OK") { voice.error = nil }
+        } message: { Text(voice.error ?? "") }
+        .sensoryFeedback(.selection, trigger: session.selection)
+        .sensoryFeedback(.impact(weight: .medium), trigger: session.confirmation)
+        .sensoryFeedback(.impact(flexibility: .rigid), trigger: session.boundary)
+        .sensoryFeedback(.success, trigger: session.completion)
     }
-}
 
-struct PromptView: View {
-    let text: String
-    let accent: NoticeAccent
-    var isDimmed = false
-
-    var body: some View {
-        Text(Highlighted.attributed(text, accent: Palette.color(for: accent)))
-            .font(.system(size: 22, weight: .medium))
-            .foregroundStyle(Palette.ink)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 8)
-            .opacity(isDimmed ? 0.4 : 1)
-            .animation(.smooth, value: isDimmed)
-    }
-}
-
-/// Locked picks in the accent, the option under consideration in grey.
-struct OptionStack: View {
-    let pick: CallSession.PickProgress
-    let accent: NoticeAccent
-
-    var body: some View {
-        VStack(spacing: 10) {
-            ForEach(Array(pick.chosen.enumerated()), id: \.offset) { _, title in
-                OptionChip(title: title, fill: Palette.color(for: accent))
+    private var toolbar: some View {
+        HStack(spacing: 0) {
+            Menu {
+                if session.canBack { Button("Back", systemImage: "arrow.uturn.backward") { session.apply(.back) } }
+                Button("Save for later", systemImage: "clock") { session.apply(.later) }
+                if voice.mode != .silent { Button("Disconnect voice") { voice.stop() } }
+            } label: {
+                HStack(spacing: 5) {
+                    Text("Demo").font(.subheadline.weight(.medium))
+                    Image(systemName: "chevron.down").font(.caption2.bold())
+                }.frame(minWidth: 60, minHeight: 44)
             }
-            OptionChip(title: pick.current, fill: Palette.control)
-        }
-        .animation(.snappy, value: pick)
+            Spacer()
+            Button {
+                switch voice.mode {
+                case .silent: pairing = true
+                case .searching: voice.stop()
+                case .live, .muted: voice.toggleMute()
+                }
+            } label: {
+                Group {
+                    if voice.mode == .searching { ProgressView() }
+                    else { Image(systemName: voice.mode == .live ? "mic.fill" : "mic.slash.fill") }
+                }.frame(width: 44, height: 44)
+            }
+            .foregroundStyle(voice.mode == .live ? Palette.green : .white)
+            .accessibilityLabel(voice.mode == .silent ? "Connect live voice" :
+                                voice.mode == .searching ? "Cancel pairing" :
+                                voice.mode == .live ? "Mute" : "Unmute")
+            Button {
+                voice.stop()
+                session.pause()
+            } label: {
+                Image(systemName: "phone.down.fill").frame(width: 44, height: 44)
+            }.accessibilityLabel("End call and save progress")
+        }.tint(.white).foregroundStyle(.white.opacity(0.75))
     }
 }
 
-struct OptionChip: View {
-    let title: String
-    let fill: Color
+private struct PairingView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var code = ""
+    let join: (String) -> Void
 
     var body: some View {
-        Text(title)
-            .font(.system(size: 44, weight: .medium))
-            .foregroundStyle(Palette.ink)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .contentTransition(.interpolate)
-            .padding(.horizontal, 18)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-            .background(fill, in: .rect(cornerRadius: 22, style: .continuous))
+        NavigationStack {
+            Form {
+                Section("Pair with your Mac") {
+                    Text("Open PsstRelay on your Mac and choose Pair iPhone.")
+                    TextField("8-digit code", text: $code).keyboardType(.numberPad)
+                        .font(.title2.monospacedDigit())
+                }
+                Section {
+                    Button("Start live voice") { join(code); dismiss() }
+                        .disabled(code.count != 8 || !code.allSatisfy(\.isNumber))
+                } footer: {
+                    Text("Your microphone audio and demo prompts go through your Mac to OpenAI. API charges apply. Use headphones for privacy. You can mute and keep listening.")
+                }
+            }
+            .navigationTitle("Voice").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Cancel") { dismiss() } }
+        }.tint(Palette.green)
     }
 }
