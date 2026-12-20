@@ -10,6 +10,9 @@ enum Packet: Codable {
     case muted(Bool)
     case failure(String)
     case hangUp
+    case ping
+    case pong
+    case playback(String)
 }
 
 final class Peer: NSObject, MCSessionDelegate, MCNearbyServiceBrowserDelegate, MCNearbyServiceAdvertiserDelegate {
@@ -46,6 +49,15 @@ final class Peer: NSObject, MCSessionDelegate, MCNearbyServiceBrowserDelegate, M
         search.startBrowsingForPeers()
     }
 
+    // Give the ordered link a chance to deliver the reason before disconnecting.
+    func finish(_ packet: Packet) {
+        failed = { _ in }
+        receive = { _ in }
+        connected = {}
+        send(packet)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.close() }
+    }
+
     func send(_ packet: Packet) {
         guard !ended, let other = session.connectedPeers.first else { return }
         do {
@@ -54,7 +66,11 @@ final class Peer: NSObject, MCSessionDelegate, MCNearbyServiceBrowserDelegate, M
     }
 
     func close() {
+        guard !ended else { return }
         ended = true
+        connected = {}
+        receive = { _ in }
+        failed = { _ in }
         browser?.stopBrowsingForPeers()
         advertiser?.stopAdvertisingPeer()
         session.disconnect()

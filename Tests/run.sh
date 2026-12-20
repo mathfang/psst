@@ -5,3 +5,5 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 swiftc -module-cache-path "$TMPDIR/psstModules" App/Session/*.swift App/Model/Notice.swift App/Services/NoticeServices.swift Shared/Model/*.swift Tests/SessionChecks.swift -o "$build/checks"
 "$build/checks"
+swiftc -module-cache-path "$TMPDIR/psstModules" VoiceLink/Peer.swift Relay/LiveRelay.swift Tests/RelayChecks.swift -o "$build/relay-checks"
+"$build/relay-checks"

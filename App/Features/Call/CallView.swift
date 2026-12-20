@@ -62,6 +62,17 @@ struct CallView: View {
                 }.frame(minWidth: 60, minHeight: 44)
             }
             Spacer()
+            if voice.reconnecting {
+                Text("Reconnecting…").font(.caption)
+            } else if !voice.route.isEmpty {
+                Button { voice.toggleSpeaker() } label: {
+                    Label(voice.route, systemImage: voice.route == "Speaker" ? "speaker.wave.2.fill" :
+                          voice.route == "Earpiece" ? "phone.fill" : "headphones")
+                        .font(.caption).lineLimit(1).frame(minHeight: 44)
+                }
+                .disabled(voice.route != "Speaker" && voice.route != "Earpiece")
+                .accessibilityHint("Toggle between the earpiece and speaker")
+            }
             Button {
                 switch voice.mode {
                 case .silent: pairing = true

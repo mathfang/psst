@@ -1,28 +1,102 @@
 import SwiftUI
 
+/// Transport status is independent of model readiness. A WebSocket handshake
+/// alone doesn't prove that the phone captured or played a single sample.
+struct AudioProgress {
+    var incoming = 0
+    var outgoing = 0
+    var heardInput = false
+    var route: String?
+    var muted = false
+
+    mutating func input(_ bytes: Data) {
+        incoming += bytes.count
+        if !heardInput {
+            heardInput = bytes.withUnsafeBytes { raw in
+                stride(from: 0, to: raw.count - 1, by: 2).contains {
+                    abs(Int(raw.loadUnaligned(fromByteOffset: $0, as: Int16.self))) > 100
+                }
+            }
+        }
+    }
+
+    var description: String {
+        let mic = muted ? "muted" : incoming == 0 ? "waiting" : heardInput ? "signal" : "quiet"
+        let reply = outgoing == 0 ? "waiting" : route ?? "awaiting playback"
+        return "Mic \(mic) · Reply \(reply)"
+    }
+
+    var verified: Bool { (incoming > 0 || muted) && outgoing > 0 && route != nil }
+}
+
+protocol RelayPeer: AnyObject {
+    var receive: (Packet) -> Void { get set }
+    var failed: (String) -> Void { get set }
+    func advertise()
+    func send(_ packet: Packet)
+    func finish(_ packet: Packet)
+    func close()
+}
+extension Peer: RelayPeer {}
+
 @MainActor final class LiveRelay: ObservableObject {
     @Published var code = ""
     @Published var status = "Ready to pair"
-    private var link: Peer?
+    @Published var diagnostics = ""
+    private var link: RelayPeer?
+    private let makePeer: (String) -> RelayPeer
+
+    init(makePeer: @escaping (String) -> RelayPeer = { Peer(name: "psst Mac", code: $0) }) {
+        self.makePeer = makePeer
+    }
+
     private var socket: URLSessionWebSocketTask?
     private var timer: Task<Void, Never>?
+    private var monitor: Task<Void, Never>?
     private var started = false
     private var revision = 0
     private var cue = ""
     private var since = Date()
+    private var audioStart = Date()
     private var ignoreBefore = 0
     private var key = ""
+    private var progress = AudioProgress()
+    private var connected = false
+    private var lastContact = Date()
+    private var recoveryDeadline: Date?
+    private var greeted = false
+    @Published private(set) var localCheck = false
 
-    func pair(_ apiKey: String) {
+    func pair(_ apiKey: String, local: Bool = false) {
+        guard link == nil else { return }
+        localCheck = local
+        progress = AudioProgress()
+        diagnostics = ""
+        greeted = false
         key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         code = String(Int.random(in: 10000000...99999999))
-        status = "Enter this code in the iPhone call"
-        let peer = Peer(name: "psst Mac", code: code)
+        status = local ? "Local check • Enter this code on iPhone" : "Enter this code in the iPhone call"
+        advertise()
+        deadline(180, "Pairing expired")
+    }
+
+    private func advertise() {
+        let peer = makePeer(code)
         link = peer
-        peer.failed = { [weak self] reason in self?.stop(reason) }
+        peer.failed = { [weak self] reason in self?.lostLink(reason) }
         peer.receive = { [weak self] in self?.handle($0) }
         peer.advertise()
-        deadline(180, "Pairing expired")
+    }
+
+    private func lostLink(_ reason: String) {
+        guard started, connected else { stop(reason); return }
+        connected = false
+        link?.close()
+        link = nil
+        recoveryDeadline = Date().addingTimeInterval(15)
+        status = "Phone link dropped. Reconnecting…"
+        progress = AudioProgress(muted: progress.muted)
+        advertise()
     }
 
     private func deadline(_ seconds: Int, _ message: String) {
@@ -34,18 +108,78 @@ import SwiftUI
     }
 
     private func handle(_ packet: Packet) {
+        lastContact = Date()
         switch packet {
         case .prompt(let text, let version):
+            let changed = revision != version || cue != text
             cue = String(text.prefix(650))
             revision = version
-            if socket == nil { connect() }
-            else if started { update() }
-        case .pcm(let data) where started && data.count <= 48000:
-            send(["type":"session.input_audio.append", "audio":data.base64EncodedString()])
+            let resume = recoveryDeadline != nil
+            recoveryDeadline = nil
+            connected = true
+            if resume {
+                audioStart = Date()
+                status = "Waiting for phone audio…"
+                link?.send(.ready)
+                if !localCheck { update() }
+            } else if !started && socket == nil {
+                if localCheck { ready() } else { connect() }
+            } else if started && changed && !localCheck { update() }
+        case .pcm(let data) where started && !data.isEmpty && data.count <= 48000:
+            progress.input(data)
+            if localCheck {
+                // A local echo confirms both audio paths without an API key.
+                progress.outgoing += data.count
+                link?.send(.pcm(data))
+            } else {
+                send(["type":"session.input_audio.append", "audio":data.base64EncodedString()])
+                if !greeted { update() }
+            }
         case .muted(let muted) where started:
-            send(["type": muted ? "session.input_audio.mute" : "session.input_audio.unmute"])
+            if progress.muted != muted && !localCheck {
+                send(["type": muted ? "session.input_audio.mute" : "session.input_audio.unmute"])
+            }
+            progress.muted = muted
+            if muted && !greeted && !localCheck { update() }
+        case .ping: link?.send(.pong)
+        case .playback(let route): progress.route = String(route.prefix(32))
+        case .failure(let reason): stop(String(reason.prefix(160)))
         case .hangUp: stop("Call ended")
         default: break
+        }
+    }
+
+    private func ready() {
+        started = true
+        status = "Waiting for phone audio…"
+        since = Date()
+        audioStart = since
+        ignoreBefore = 0
+        deadline(localCheck ? 30 : 600, localCheck ? "Audio check complete" : "Ten-minute demo limit reached")
+        link?.send(.ready)
+        monitor = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled { self?.tick() }
+            }
+        }
+    }
+
+    private func tick() {
+        diagnostics = progress.description
+        if let until = recoveryDeadline {
+            if Date() > until { stop("Phone unreachable. Check Wi-Fi and pair again.") }
+            return
+        }
+        if Date().timeIntervalSince(lastContact) > 6 {
+            lostLink("Phone stopped responding")
+            return
+        }
+        if progress.verified { status = localCheck ? "Local echo • no API" : "Live • audio flowing" }
+        else if progress.outgoing > 0 { status = "Waiting for phone playback…" }
+        else if progress.incoming > 0 { status = "Waiting for voice reply…" }
+        if !localCheck && !progress.verified && Date().timeIntervalSince(audioStart) > 30 {
+            stop("No two-way audio. Try the local check.")
         }
     }
 
@@ -60,11 +194,10 @@ import SwiftUI
         ws.resume()
         let instructions = """
         You are psst, a quiet voice for a simulated inbox. Ask one concise question at a time.
-        Speak first. Read the current prompt and suggestion. Acknowledge interruptions briefly.
-        The phone owns the decision. When it changes, follow the new selection immediately.
+        When the phone provides commentary, say the current question or changed selection promptly.
+        Acknowledge interruptions briefly. The phone owns the decision and updates the selection.
         Do not invent choices, send anything, claim delivery, or move on by yourself.
-        Speak the new selection after a silent change. On review read the exact draft.
-        Current phone state: \(cue)
+        Read the exact draft on review. Do not recite all options unless asked.
         """
         let session: [String:Any] = ["model":"gpt-live-1.2","instructions":instructions,
             "audio":["format":["type":"audio/pcm","rate":24000],"output":["voice":"marin"]]]
@@ -74,38 +207,41 @@ import SwiftUI
                 while self?.socket === ws {
                     let message = try await ws.receive()
                     guard self?.socket === ws else { return }
-                    if case .string(let json) = message { self?.accept(json) }
+                    switch message {
+                    case .string(let json): self?.accept(Data(json.utf8))
+                    case .data(let data): self?.accept(data)
+                    @unknown default: break
+                    }
                 }
             } catch {
-                if self?.socket === ws { self?.stop("Live disconnected. Check internet and project access.") }
+                if self?.socket === ws { self?.stop("Live connection lost (\((error as NSError).code)).") }
             }
         }
     }
 
     private func update() {
+        greeted = true
         ignoreBefore = max(0, Int(Date().timeIntervalSince(since) * 1000) - 100)
-        send(["type":"session.instructions.append","delegation_id": NSNull(),
-              "content":"Phone state changed. Say this briefly now, replacing the previous question: \(cue)"])
+        send(["type":"session.commentary.append","delegation_id": NSNull(), "content":cue])
     }
 
-    private func accept(_ json: String) {
-        guard let event = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String:Any] else { return }
+    private func accept(_ data: Data) {
+        guard let event = try? JSONSerialization.jsonObject(with: data) as? [String:Any] else { return }
         switch event["type"] as? String {
-        case "session.started":
-            started = true
-            status = "Live • audio only"
-            since = Date()
-            ignoreBefore = 0
-            deadline(600, "Ten-minute demo limit reached")
-            link?.send(.ready)
-            update()
+        case "session.started": ready()
         case "session.output_audio.delta":
-            if let chunk = event["delta"] as? String, let data = Data(base64Encoded: chunk) { link?.send(.pcm(data)) }
+            if connected, let chunk = event["delta"] as? String, let audio = Data(base64Encoded: chunk), !audio.isEmpty {
+                progress.outgoing += audio.count
+                link?.send(.pcm(audio))
+            }
         case "session.input_transcript.delta":
             guard let delta = event["delta"] as? String, (event["start_ms"] as? Int ?? Int.max) >= ignoreBefore else { return }
             link?.send(.transcript(delta, revision))
-        case "error": stop("Live rejected a request. Check API access and billing.")
-        case "session.closed": stop("Call ended")
+        case "error":
+            let error = event["error"] as? [String:Any]
+            let code = error?["code"] as? String ?? error?["type"] as? String ?? "request rejected"
+            stop("GPT-Live error • \(code.prefix(72))")
+        case "session.closed": stop("GPT-Live ended the call")
         default: break
         }
     }
@@ -113,21 +249,25 @@ import SwiftUI
     private func send(_ payload: [String:Any]) {
         guard let ws = socket, let data = try? JSONSerialization.data(withJSONObject: payload) else { return }
         ws.send(.string(String(decoding: data, as: UTF8.self))) { [weak self] error in
-            if error != nil {
+            if let error {
                 Task { @MainActor in
-                    if self?.socket === ws { self?.stop("Unable to reach GPT-Live.") }
+                    if self?.socket === ws { self?.stop("Live send failed (\((error as NSError).code)).") }
                 }
             }
         }
     }
 
-    func stop(_ reason: String = "Ready to pair") {
+    func stop(_ reason: String = "Mac disconnected") {
         timer?.cancel()
+        monitor?.cancel()
+        recoveryDeadline = nil
+        connected = false
         key = ""
         code = ""
         cue = ""
         status = reason
-        link?.close()
+        if started { diagnostics = progress.description }
+        link?.finish(.failure(reason))
         link = nil
         if let ws = socket {
             socket = nil
