@@ -111,3 +111,40 @@ test('local tones attach their MediaStreams and mute only the input',async()=>{
   assert.deepEqual(attached,streams);
   assert.deepEqual(attached.map(s=>s.getAudioTracks()[0].enabled),[false,true]);
 });
+
+test('voice launcher resolves the real module outside its working directory', async t=>{
+  const {spawnSync}=await import('node:child_process');
+  const {mkdtempSync,copyFileSync,rmSync,mkdirSync,symlinkSync}=await import('node:fs');
+  const {tmpdir,homedir}=await import('node:os');
+  const {fileURLToPath}=await import('node:url');
+  const {join}=await import('node:path');
+  const dir=fileURLToPath(new URL('.',import.meta.url));
+  const tmp=mkdtempSync(join(tmpdir(),'psst launcher '));
+  t.after(()=>rmSync(tmp,{recursive:true,force:true}));
+  const launcher=join(dir,'Providers.command');
+  const copy=join(tmp,'Providers.command');
+  copyFileSync(launcher,copy);
+  // Let the actual server load its HTML, replacing only the network bind.
+  const stub=`import {Server} from 'node:http';
+    Server.prototype.listen=function(port,host,ready){
+      if(port!==47631 || host!=='127.0.0.1' || process.env.OPENAI_API_KEY!=='dummy')throw Error('unexpected startup');
+      ready();
+    }`;
+  const run=(path,home)=>spawnSync('/bin/zsh',[path],{
+    cwd:homedir(),input:'3\ndummy\n',encoding:'utf8',timeout:5000,
+    env:{HOME:home,PATH:process.env.PATH,NODE_OPTIONS:'--import=data:text/javascript;base64,'+Buffer.from(stub).toString('base64')}
+  });
+  const direct=run(launcher,tmp);
+  assert.equal(direct.status,0,direct.stderr);
+  assert.match(direct.stdout,/Open http:\/\/127\.0\.0\.1:47631/);
+  const missing=run(copy,tmp);
+  assert.equal(missing.status,1);
+  assert.match(missing.stderr,/Missing .*Voice.mjs/);
+  assert.doesNotMatch(missing.stdout,/Open http/);
+  const repo=join(tmp,'Documents/GitHub/psst');
+  mkdirSync(repo,{recursive:true});
+  symlinkSync(dir,join(repo,'Checkpoint00'),'dir');
+  const downloaded=run(copy,tmp);
+  assert.equal(downloaded.status,0,downloaded.stderr);
+  assert.match(downloaded.stdout,/Open http:/);
+});
