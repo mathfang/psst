@@ -13,6 +13,7 @@ targets:
   Psst:
     type: application
     platform: iOS
+    deploymentTarget: "17.6"
     sources: [App, Shared, VoiceLink]
     settings:
       base:
@@ -64,3 +65,11 @@ targets:
         CFBundleDisplayName: psst voice
         NSLocalNetworkUsageDescription: Pair with your iPhone for a psst demo call.
         NSBonjourServices: ["_psst-voice._tcp", "_psst-voice._udp"]
+
+schemes:
+  Psst:
+    build:
+      targets:
+        Psst: all
+    run:
+      config: Debug

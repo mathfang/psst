@@ -71,7 +71,7 @@
 		227E8FD9400F042D93B86487 /* Highlighted.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Highlighted.swift; sourceTree = "<group>"; };
 		33E987E115CBA6AE2B34BF7F /* ActivityCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityCard.swift; sourceTree = "<group>"; };
 		48D3DD4C5388B1FCA3154842 /* PsstApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PsstApp.swift; sourceTree = "<group>"; };
-		4EF58158265684A19DB6D731 /* Psst.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Psst.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4EF58158265684A19DB6D731 /* Psst.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Psst.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		530863A34F77AF570353B85A /* QueueItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueItem.swift; sourceTree = "<group>"; };
 		559113BA38F0370B262F3C7E /* LiveRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRelay.swift; sourceTree = "<group>"; };
 		6A23161B921B9B14EE73AFD8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -561,6 +561,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -577,6 +578,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
