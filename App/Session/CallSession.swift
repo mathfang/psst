@@ -13,7 +13,7 @@ import Foundation
     private let catalog: [Notice]
     private let defaults: UserDefaults
     private let storage = "psst.demo.progress.v1"
-    private(set) var acknowledgment: String?
+    private(set) var sentReply = false
     private var transition: String?
     private var transitions = 0
 
@@ -86,23 +86,23 @@ import Foundation
         changed()
     }
 
-    private func ask(after receipt: String? = nil, deferred: Bool = false) {
+    private func ask(advanced: Bool = false, sent: Bool = false) {
         if let notice = current {
             if draft == nil { progress.draft = Draft(notice) }
             phase = .asking
         } else {
             phase = .finished
         }
-        changed(receipt)
-        if (receipt != nil || deferred) && !progress.pending.isEmpty {
+        changed(sent: sent)
+        if advanced && !progress.pending.isEmpty {
             transition = progress.pending.count == 1 ? "Finally," : ["Next,", "Also,", "By the way,", "And"][transitions % 4]
             transitions += 1
         }
     }
 
-    private func changed(_ receipt: String? = nil) {
+    private func changed(sent: Bool = false) {
         transition = nil
-        acknowledgment = receipt
+        sentReply = sent
         revision += 1
         defaults.set(try? JSONEncoder().encode(progress), forKey: storage)
     }
@@ -121,6 +121,7 @@ import Foundation
                 complete(proposed, notice)
                 return .completed
             }
+            guard proposed != draft else { return .updated }
             progress.draft = proposed
             selection += 1
             changed()
@@ -168,44 +169,57 @@ import Foundation
     private func complete(_ answer: Draft, _ notice: Notice) {
         if notice.id == .decision && answer.index == 2 { park(); return }
         // Apply the whole spoken decision in one revision, without a preview cue.
-        let changedChoice = answer != draft
         progress.receipts.append(answer.detail(notice).spoken)
         progress.pending.removeFirst()
         progress.draft = nil
         completion += 1
-        let receipt = notice.id == .snooze && changedChoice
-            ? "OK, \(answer.values(notice)[0].replacingOccurrences(of: " min", with: " minutes"))."
-            : notice.acknowledgment
-        ask(after: receipt)
+        ask(advanced: true, sent: notice.isReply)
     }
 
     private func park() {
         let id = progress.pending.removeFirst()
         progress.parked.append(id)
         progress.draft = nil
-        ask(deferred: true)
+        ask(advanced: true)
     }
 
-    var cue: String {
-        guard let n = current, let d = draft else { return "End of queue. No more questions." }
-        let options = d.options(n)
-        let value = options[d.index]
-        let detail = n.details.isEmpty ? "" : n.details[d.choices[0]]
-        if n.id == .decision {
-            return "Advait wants to call at 7. Ask whether to " +
-                ["reply no.", "reply yes.", "decide later."][d.index]
+    /// Only this line is meant to be spoken. Option lists stay in actionContext.
+    func liveCue(opening: Bool = false) -> String {
+        guard let n = current, let d = draft else { return "" }
+        let values = d.values(n)
+        let full = opening || transition != nil
+        let line: String
+        switch n.id {
+        case .schedule:
+            let day = values[0]
+            if d.field == 0 {
+                line = full ? "Olenka can't do Tuesday. How about \(day)?" : "\(day) might work better."
+            } else {
+                line = full ? "For Olenka, \(day) \(values[1])?" : "\(day) \(values[1]), then."
+            }
+        case .decision:
+            let choice = ["Say no?", "Say yes?", "Decide later?"][d.index]
+            line = full ? "Advait wants to call at seven. \(choice)" :
+                ["No to seven.", "Yes to seven.", "Decide later."][d.index]
+        case .snooze:
+            let delay = values[0].replacingOccurrences(of: " min", with: " minutes")
+            line = full ? "Your ride arrives in 25 minutes. Remind you in \(delay)?" : "In \(delay), then."
+        case .briefing:
+            line = "\(values[0]). \(n.details[d.index])"
+        case .tone:
+            let context = full ? "Maya wants a portfolio review tonight. " : ""
+            line = context + "\(values[0]) reply. “\(n.details[d.index])”"
+        case .priority:
+            line = full ? "Studio chat during dinner. \(values[0])?" :
+                ["Nothing gets through.", "Just mentions.", "Everything gets through."][d.index]
         }
-        if n.id == .schedule && d.field == 1 {
-            return "Proposed reply to Olenka: \(d.detail(n).spoken). Ask if that works."
-        }
-        return "\(n.prompt.spoken) Current choice: \(value). \(detail) Options: \(options.joined(separator: ", "))."
+        guard !opening, let transition else { return line }
+        let properName = n.id == .decision || n.id == .tone || n.id == .schedule || n.id == .priority
+        return transition + " " + (properName ? line : String(line.prefix(1)).lowercased() + String(line.dropFirst()))
     }
 
-    func liveCue(includeReceipt: Bool) -> String {
-        guard includeReceipt else { return cue }
-        let opening = acknowledgment.map { "Completed in demo. Say “\($0)” once. " } ?? ""
-        let bridge = transition.map { "Lead into the next topic with “\($0)” " } ?? ""
-        return opening + bridge + cue
+    func voicePrompt(opening: Bool = false) -> VoicePrompt {
+        VoicePrompt(line: liveCue(opening: opening), revision: revision, context: actionContext)
     }
 }
 

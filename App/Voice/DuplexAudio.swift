@@ -31,6 +31,23 @@ final class CaptureGraph {
     }
 }
 
+/// A soft rising fifth with a short attack and a tapered tail, in call format.
+enum SendChime {
+    static let pcm: Data = {
+        let count = 5280
+        let samples: [Int16] = (0..<count).map { index in
+            let time = Double(index) / 24000
+            func note(_ hz: Double, _ t: Double) -> Double {
+                guard t > 0 else { return 0 }
+                return min(1, t / 0.006) * exp(-21 * t) * sin(2 * .pi * hz * t)
+            }
+            let wave = note(740, time) + 0.75 * note(1110, time - 0.045)
+            return Int16(5300 * wave * min(1, Double(count - 1 - index) / 480))
+        }
+        return samples.withUnsafeBytes { Data($0) }
+    }()
+}
+
 #if os(iOS)
 /// Device hardware runs at its negotiated rate. Live uses 24 kHz mono PCM16.
 final class DuplexAudio {

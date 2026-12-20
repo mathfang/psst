@@ -24,14 +24,6 @@ struct Notice: Identifiable, Hashable {
     }
 
     var isReply: Bool { [.schedule, .decision, .tone].contains(id) }
-    var acknowledgment: String {
-        switch id {
-        case .schedule, .decision, .tone: return "OK, sent."
-        case .snooze: return "Reminder set."
-        case .briefing: return "Got it."
-        case .priority: return "All set."
-        }
-    }
 }
 
 struct Draft: Codable, Equatable {

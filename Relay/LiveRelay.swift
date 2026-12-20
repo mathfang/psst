@@ -128,8 +128,18 @@ extension Peer: RelayPeer {}
     private func handle(_ packet: Packet) {
         lastContact = Date()
         switch packet {
-        case .result(let id, let result) where !localCheck:
-            handleEffect(tools.finish(id, result))
+        case .result(let id, let result, let prompt) where !localCheck:
+            guard let effect = tools.finish(id, result) else { return }
+            if let prompt, prompt.revision > revision {
+                context = String(prompt.context.prefix(900))
+                revision = prompt.revision
+                cue = String(prompt.line.prefix(650))
+                // Refresh tool context silently. Only the continuation carries speech.
+                updateContext()
+                handleEffect(effect, line: cue)
+            } else {
+                handleEffect(effect)
+            }
         case .prompt(let text, let version, let state):
             context = String(state.prefix(900))
             let changed = revision != version || cue != text
@@ -216,21 +226,14 @@ extension Peer: RelayPeer {}
         socket = ws
         ws.resume()
         let instructions = """
-        You are psst, a quiet voice for a simulated inbox. Ask one concise question at a time.
-        Delegate every spoken decision, edit, approval, deferral and back request to Responses promptly,
-        including indirect or casual acceptance. Pass along the caller's meaning, including relative changes.
-        Never delegate the phone's own cue or your own speech. Never require magic words or a tap.
-        The phone handles touch independently. Do not speak SYNCED or echo tool results.
-        Only the phone's new commentary may announce completion or move to a new item.
-        Sound like one continuous phone call. Accept a decision and a change in the same breath.
-        Let the caller interrupt. Never list options unless asked. For a tentative change, briefly
-        check the new proposal. Never ask again after a completed decision. Use the supplied bridge
-        naturally in the next question, without pausing or announcing task numbers. A skipped topic
-        gets only a bridge, no claim that it was completed. Never speak the cue instructions aloud.
-        Wait for a phone cue marked "Completed in demo" before acknowledging an action. When it arrives,
-        say its exact acknowledgment immediately, once, then ask the next question in the same breath.
-        For an empty queue say just the acknowledgment and stop. Never narrate sending or processing.
-        All actions are simulated. Never claim real delivery, invent a choice or advance on your own.
+        You are psst on an eyes-free call about a simulated inbox. Be brief and warm.
+        A phone commentary or delegated result supplies a single line. Say it once and stop.
+        Speak the selected value even if it is already on screen. Preserve questions as questions
+        and edits as statements. Never ask for confirmation after an edit. Never add a follow-up,
+        greeting, acknowledgment, spoken send receipt or control instructions. No options unless asked.
+        Delegate spoken decisions, approvals, edits, deferrals and back requests promptly. Include
+        relative changes. Stay silent while waiting. Never delegate your own speech or a phone cue.
+        Do not repeat a line after it was spoken. SILENT means say nothing. Answer direct questions briefly.
         """
         let session: [String:Any] = ["model":"gpt-live-1.2","instructions":instructions,
             "delegation":LiveTools.configuration(context, revision: revision),
@@ -253,11 +256,16 @@ extension Peer: RelayPeer {}
         }
     }
 
-    private func update() {
-        greeted = true
+    private func updateContext() {
         let backend = ["instructions": LiveTools.instructions(context, revision: revision)]
         let delegation: LiveTools.JSON = ["type":"responses", "responses":backend]
         send(["type":"session.update", "session":["delegation":delegation]])
+    }
+
+    private func update() {
+        greeted = true
+        updateContext()
+        guard !cue.isEmpty else { return }
         send(["type":"session.commentary.append","delegation_id": NSNull(), "content":cue])
     }
 
@@ -285,14 +293,14 @@ extension Peer: RelayPeer {}
         }
     }
 
-    private func handleEffect(_ effect: LiveTools.Effect?) {
+    private func handleEffect(_ effect: LiveTools.Effect?, line: String = "") {
         switch effect {
         case .phone(let request):
             actionStatus = " · Checking choice"
             link?.send(.action(request.id, request.action))
         case .output(let id, let result):
             actionStatus = " · Voice " + result.rawValue
-            for message in LiveTools.continuation(id, result) { send(message) }
+            for message in LiveTools.continuation(id, result, line: line) { send(message) }
         case nil: break
         }
     }
@@ -371,8 +379,8 @@ struct LiveTools {
         A casual approval of the proposed answer uses confirm_action. A clear negative answer to
         Advait can choose No. Moving on finishes a briefing or defers an unresolved decision.
         Never infer approval from silence. After any tool result, make no further calls for that turn.
-        For success reply only SYNCED. The phone separately supplies the spoken receipt and next topic.
-        For stale or unavailable results stop. For invalid choices ask for clarification.
+        After a tool returns, output only its line verbatim, preserving punctuation. Never append a
+        question or acknowledge the action. If the line is empty, output SILENT. Do not repeat earlier turns.
         Current phone revision \(revision). Copy it exactly.
         \(context)
         """
@@ -457,9 +465,11 @@ struct LiveTools {
         return .output(id, result)
     }
 
-    static func continuation(_ call: String, _ result: ActionResult) -> [JSON] {
+    static func continuation(_ call: String, _ result: ActionResult, line: String = "") -> [JSON] {
+        let payload = ["status": result.rawValue, "line": line]
+        guard let data = try? JSONEncoder().encode(payload) else { return [] }
         let item: JSON = ["type":"function_call_output", "call_id":call,
-                          "output":"{\"status\":\"\(result.rawValue)\",\"simulated\":true}"]
+                          "output":String(decoding: data, as: UTF8.self)]
         return [["type":"response.item.create", "item":item], ["type":"response.create"]]
     }
 }

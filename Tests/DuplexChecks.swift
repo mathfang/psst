@@ -2,6 +2,11 @@ import AVFoundation
 
 @main enum DuplexChecks {
     static func main() throws {
+        let chime = SendChime.pcm.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+        precondition(chime.count == 5280 && chime.first == 0 && chime.last == 0)
+        let peak = chime.map { abs(Int($0)) }.max()!
+        precondition((3000...9000).contains(peak))
+        print("PASS • send chime duration, endpoints and level")
         let format = AVAudioFormat(standardFormatWithSampleRate: 24000, channels: 1)!
         let pcm = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 6)!
         pcm.frameLength = 6

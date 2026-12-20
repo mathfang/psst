@@ -17,6 +17,12 @@ struct VoiceAction: Codable, Equatable {
     let values: [String]
 }
 
+struct VoicePrompt: Codable {
+    let line: String
+    let revision: Int
+    let context: String
+}
+
 enum ActionResult: String, Codable {
     case updated, completed, deferred, invalid, stale, unavailable
 }
@@ -27,7 +33,7 @@ enum Packet: Codable {
     case ready
     case pcm(Data)
     case action(String, VoiceAction)
-    case result(String, ActionResult)
+    case result(String, ActionResult, VoicePrompt?)
     case muted(Bool)
     case failure(String)
     case hangUp

@@ -7,6 +7,7 @@ import Combine
     @Published private(set) var route = ""
     @Published private(set) var reconnecting = false
     @Published var error: String?
+    private var deliveredRevision: Int?
     private var link: Peer?
     private var audio: DuplexAudio?
     private var timeout: Task<Void, Never>?
@@ -102,25 +103,31 @@ import Combine
     func update(pairing: Bool = false) {
         guard let session else { return }
         if session.phase == .idle { stop(); return }
-        let connected = mode == .live || mode == .muted
-        if session.phase == .finished && (!connected || session.acknowledgment == nil) {
-            stop()
-            return
+        guard let link else { if session.phase == .finished { stop() }; return }
+        if !pairing && deliveredRevision == session.revision { return }
+        let prompt = session.voicePrompt(opening: pairing)
+        if session.phase != .finished {
+            link.send(.prompt(prompt.line, prompt.revision, prompt.context))
         }
-        guard let link else { return }
+        if !pairing { feedback(session) }
+    }
+
+    private func feedback(_ session: CallSession) {
+        deliveredRevision = session.revision
         audio?.flush()
+        let chime = session.sentReply && audio?.isRunning == true
+        if chime { audio?.play(SendChime.pcm) {} }
         if session.phase == .finished {
-            // Allow the final spoken receipt to play without forwarding more mic data.
+            guard chime else { stop(); return }
             monitor?.cancel()
             mode = .muted
-            link.send(.muted(true))
+            link?.send(.muted(true))
             let id = attempt
             timeout = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .milliseconds(500))
                 if !Task.isCancelled && self?.attempt == id { self?.stop() }
             }
         }
-        link.send(.prompt(session.liveCue(includeReceipt: connected && !pairing), session.revision, session.actionContext))
     }
 
     private func startAudio() {
@@ -186,7 +193,7 @@ import Combine
             guard audio != nil else { return }
             watch(attempt)
             link?.send(.muted(wasMuted))
-        case .pcm(let data):
+        case .pcm(let data) where session?.phase == .asking:
             audio?.play(data) { [weak self, weak engine = audio] in
                 DispatchQueue.main.async {
                     guard let self, let engine, self.audio === engine, self.reportedRoute != self.route else { return }
@@ -196,8 +203,16 @@ import Combine
             }
         case .failure(let message): fail(message)
         case .action(let id, let action):
-            let result = mode == .live ? session?.execute(action) : nil
-            link?.send(.result(id, result ?? .unavailable))
+            guard mode == .live, let session else {
+                link?.send(.result(id, .unavailable, nil))
+                return
+            }
+            let before = session.revision
+            let result = session.execute(action)
+            let changed = session.revision != before
+            // Carry the next line in the tool result. SwiftUI must not prompt again.
+            link?.send(.result(id, result, changed ? session.voicePrompt() : nil))
+            if changed { feedback(session) }
         default: break
         }
     }
@@ -222,6 +237,7 @@ import Combine
         attempt = UUID()
         timeout?.cancel()
         monitor?.cancel()
+        deliveredRevision = nil
         mode = .silent
         reconnecting = false
         wasMuted = false

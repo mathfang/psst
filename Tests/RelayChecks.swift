@@ -94,11 +94,14 @@ extension RelayChecks {
         guard case .phone(let request) = call("a","tool1",args) else { fatalError("missing tool") }
         let encoded = try JSONEncoder().encode(Packet.action(request.id, request.action))
         guard case .action(let key, let action) = try JSONDecoder().decode(Packet.self, from:encoded) else { fatalError() }
-        let reply = try JSONEncoder().encode(Packet.result(key, phone.execute(action)))
-        guard case .result(let returned, let result) = try JSONDecoder().decode(Packet.self, from:reply),
+        let reply = try JSONEncoder().encode(Packet.result(key, phone.execute(action), phone.voicePrompt()))
+        guard case .result(let returned, let result, let nextPrompt) = try JSONDecoder().decode(Packet.self, from:reply),
               case .output(let callID, .completed) = bridge.finish(returned, result) else { fatalError("result") }
         precondition(phone.progress.receipts == ["Reminder in 15 min."])
-        let events = LiveTools.continuation(callID, result)
+        let events = LiveTools.continuation(callID, result, line: nextPrompt!.line)
+        let output = (events[0]["item"] as! JSON)["output"] as! String
+        let payload = try JSONDecoder().decode([String:String].self, from:Data(output.utf8))
+        precondition(payload["line"] == phone.liveCue() && !output.contains("sent"))
         precondition(events.map { $0["type"] as! String } == ["response.item.create","response.create"])
         precondition((events[0]["item"] as! JSON)["call_id"] as? String == "tool1")
         precondition(call("a","tool1",args) == nil && bridge.finish(key,result) == nil)

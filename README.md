@@ -16,7 +16,7 @@ Native iPhone demo for a short, interruptible call about six decisions. The demo
 1. Use the local Relay/build/PsstRelay.app on macOS 14 or newer. Rebuild with `Relay/build.sh` from this folder or run the PsstRelay Xcode scheme. Use one instance at a time.
 2. On the Mac enter your OpenAI project key in the secure field and click Pair iPhone. Keep the relay open. Use a trusted local network with both devices nearby. Allow local network access on both devices.
 3. Start a call on iPhone. Tap the crossed-out mic, enter the eight-digit code within three minutes and tap Start live voice. Allow microphone access. Use headphones or the phone earpiece. Live audio and delegated Responses requests are billable. Use a project with access to gpt-live-1.2 and gpt-6-luna.
-4. Say “Actually, Wednesday.” Wait for Wednesday and afternoon to appear. Tap + to select evening. Say “sounds good” to simulate the reply. Live gets one cue to say “OK, sent” and ask the next question. Acknowledgments are simulated. Tap the mic again to mute outgoing audio while listening. End the call or choose Demo → Disconnect voice to stop. Pair again for another call.
+4. Say “Actually, Wednesday.” Wait for Wednesday and afternoon to appear. Tap + to select evening. Say “sounds good” to simulate the reply. A short chime plays over the active call for simulated sends. Live moves straight to the next topic. Outside a voice call the buttons stay silent. Tap the mic again to mute outgoing audio while listening. End the call or choose Demo → Disconnect voice to stop. Pair again for another call.
 
 For a free sound check, choose **Check audio locally** on the Mac instead of entering a key. Pair as above with headphones on. Speak and listen for your voice to echo back for up to 30 seconds. Disconnect and pair again with your key to talk to the agent. During a call, tap **Earpiece** to switch to speaker. Keep the phone app in the foreground.
 
@@ -41,7 +41,7 @@ Try “Sure, looks good” for approval or “Give me another five on top of tha
 
 - Touch and keyboard update the current field immediately, even offline.
 - GPT-Live handles speech and delegates requests to Responses. The Mac registers five tools via [Responses delegation](https://developers.openai.com/api/docs/guides/live-delegation). The relay sends a completed structured call to the iPhone. There is no transcript matcher or local language model.
-- The phone accepts only the active revision and exact available options. It returns a tool result through the relay. Live receives one updated cue for acknowledgments and transitions. A stale, muted or invalid request cannot complete an item.
+- The phone accepts only the active revision and exact available options. It returns a tool result through the relay. The next spoken line travels in the tool result for voice or as commentary for touch. The first question includes the proposed choice. Later edits are short statements, with no extra confirmation question. A stale, muted or invalid request cannot complete an item.
 - The relay displays the last voice action status. On a live test, check that one approval yields one receipt, try relative timing, interrupt a pending change with a tap, then confirm a different item silently. Offline tests simulate protocol events and cannot measure model decisions or conversational latency.
 
 The keyboard equivalents for −, + and ✓ are left arrow, right arrow and Return. AirPods are an audio route only. No media command authorizes an action.
