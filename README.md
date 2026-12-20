@@ -2,7 +2,11 @@
 
 can you steer an agent by feel and stay in the conversation at the table?
 
-![a finger moves through days, levels of detail, and a curved dial of numbers. the choice under the finger swells as its neighbors recede.](Design/psst.gif)
+<p align="center">
+  <a href="Design/psst-demo.mp4"><img src="Design/psst-demo.gif" width="286" alt="psst on an iphone. six shapes shrink into a queue as the call starts. drag through choices and swipe to confirm until the screen reads all sorted."></a>
+  <br>
+  <a href="Design/psst-demo.mp4">watch the full demo · 28 seconds · mp4</a>
+</p>
 
 imagine you’re at dinner. a friend needs to reschedule. in one earbud you hear “psst! how about monday?” you move forward a day, feel the next choice land, and confirm. your phone stays in your pocket.
 
@@ -21,6 +25,8 @@ when the queue is clear, you’re back at **all sorted!** open the ellipsis to r
 
 ## how should a choice feel?
 
+![days, dots, and numbers swell and recede as the selection moves](Design/psst.gif)
+
 ![an oversized lowercase yes and no trade places in focus. white dots show three levels of attention.](Design/SlidersAnswers.png)
 
 a yes or no should be easy to hit without aiming. a briefing should let you pull one more fact into earshot. for studio chat, one dot means silence, two mean mentions only, and three mean everything.
@@ -33,7 +39,7 @@ how warm should a text sound? touch the spark, the wave, or the bloom. the sente
 
 four numbers get a tighter arc than twelve. the words bend along the lens. the digits keep their shape. the haptic lands when you cross into a new choice, even though the artwork moves continuously.
 
-open **… → slider study** on the home screen to play with the full ranges. these previews were rendered from the swift drawing code.
+open **… → slider study** on the home screen to play with the full ranges. the recording at the top is from the iphone 17 simulator. the studies here use the app’s swift drawing code.
 
 ## run it
 
