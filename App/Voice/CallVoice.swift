@@ -106,7 +106,7 @@ import Combine
         guard let link else { if session.phase == .finished { stop() }; return }
         if !pairing && deliveredRevision == session.revision { return }
         let prompt = session.voicePrompt(opening: pairing)
-        if session.phase != .finished {
+        if !prompt.line.isEmpty {
             link.send(.prompt(prompt.line, prompt.revision, prompt.context))
         }
         if !pairing { feedback(session) }
@@ -118,13 +118,14 @@ import Combine
         let chime = session.sentReply && audio?.isRunning == true
         if chime { audio?.play(SendChime.pcm) {} }
         if session.phase == .finished {
-            guard chime else { stop(); return }
+            // Stop forwarding mic samples immediately, but let the last word play.
+            guard session.affirmation != nil, mode == .live || mode == .muted else { stop(); return }
             monitor?.cancel()
             mode = .muted
             link?.send(.muted(true))
             let id = attempt
             timeout = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.sleep(for: .seconds(4))
                 if !Task.isCancelled && self?.attempt == id { self?.stop() }
             }
         }
@@ -193,10 +194,15 @@ import Combine
             guard audio != nil else { return }
             watch(attempt)
             link?.send(.muted(wasMuted))
-        case .pcm(let data) where session?.phase == .asking:
+        case .pcm(let data) where session?.phase == .asking || session?.phase == .finished:
+            let finalChunk = session?.phase == .finished
             audio?.play(data) { [weak self, weak engine = audio] in
                 DispatchQueue.main.async {
-                    guard let self, let engine, self.audio === engine, self.reportedRoute != self.route else { return }
+                    guard let self, let engine, self.audio === engine else { return }
+                    if finalChunk && self.session?.phase == .finished {
+                        self.finishAfterPlayback()
+                    }
+                    guard self.reportedRoute != self.route else { return }
                     self.reportedRoute = self.route
                     self.link?.send(.playback(self.route))
                 }
@@ -214,6 +220,15 @@ import Combine
             link?.send(.result(id, result, changed ? session.voicePrompt() : nil))
             if changed { feedback(session) }
         default: break
+        }
+    }
+
+    private func finishAfterPlayback() {
+        timeout?.cancel()
+        let id = attempt
+        timeout = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(450))
+            if !Task.isCancelled && self?.attempt == id { self?.stop() }
         }
     }
 

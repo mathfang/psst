@@ -14,6 +14,7 @@ import Foundation
     private let defaults: UserDefaults
     private let storage = "psst.demo.progress.v1"
     private(set) var sentReply = false
+    private(set) var affirmation: String?
     private var transition: String?
     private var transitions = 0
     private var visited = Set<[Int]>()
@@ -88,7 +89,7 @@ import Foundation
         changed()
     }
 
-    private func ask(advanced: Bool = false, sent: Bool = false) {
+    private func ask(advanced: Bool = false, sent: Bool = false, affirmation: String? = nil) {
         if let notice = current {
             if draft == nil { progress.draft = Draft(notice) }
             phase = .asking
@@ -96,14 +97,15 @@ import Foundation
             phase = .finished
         }
         visited.removeAll()
-        changed(sent: sent)
+        changed(sent: sent, affirmation: affirmation)
         if advanced && !progress.pending.isEmpty {
             transition = progress.pending.count == 1 ? "Finally," : ["Next,", "Also,", "By the way,", "And"][transitions % 4]
             transitions += 1
         }
     }
 
-    private func changed(sent: Bool = false) {
+    private func changed(sent: Bool = false, affirmation: String? = nil) {
+        self.affirmation = affirmation
         transition = nil
         sentReply = sent
         revisiting = false
@@ -171,7 +173,7 @@ import Foundation
         }
         if intent != .confirm { selection += 1 }
         progress.draft = next
-        changed()
+        changed(affirmation: intent == .confirm ? "Okay," : nil)
     }
 
     private func complete(_ answer: Draft, _ notice: Notice) {
@@ -181,23 +183,34 @@ import Foundation
         progress.pending.removeFirst()
         progress.draft = nil
         completion += 1
-        ask(advanced: true, sent: notice.isReply)
+        // Keep the reaction with the next topic, in the same audio turn.
+        let reaction: String
+        switch notice.id {
+        case .schedule: reaction = "Perfect."
+        case .decision: reaction = answer.index == 0 ? "Got it." : "Okay!"
+        case .snooze: reaction = "You got it."
+        case .briefing: reaction = "Mm-hm."
+        case .tone: reaction = "Perfect."
+        case .priority: reaction = "All set."
+        }
+        ask(advanced: true, sent: notice.isReply, affirmation: reaction)
     }
 
     private func park() {
         let id = progress.pending.removeFirst()
         progress.parked.append(id)
         progress.draft = nil
-        ask(advanced: true)
+        ask(advanced: true, affirmation: "Okay, later.")
     }
 
     /// Keep app metadata out of the spoken channel. Every cue should sound
     /// conversational even if Live uses it word for word.
     func liveCue(opening: Bool = false) -> String {
-        guard let n = current, let d = draft else { return "" }
+        let response = opening ? nil : affirmation
+        guard let n = current, let d = draft else { return response ?? "" }
         let values = d.values(n)
         let introducing = opening || transition != nil
-        let lead = !opening ? transition.map { $0 + " " } ?? "" : ""
+        let lead = [response, opening ? nil : transition].compactMap { $0 }.map { $0 + " " }.joined()
         func vary(_ choices: [String]) -> String { choices[selection % choices.count] }
         func alternative(_ value: String) -> String {
             if revisiting {
@@ -209,6 +222,7 @@ import Foundation
         case .schedule:
             let when = values.prefix(d.field + 1).joined(separator: " ")
             if introducing { return lead + "Olenka can't do Tuesday afternoon. How about \(when)?" }
+            if let response { return "\(response) \(when)?" }
             return alternative(when)
         case .decision:
             if introducing {

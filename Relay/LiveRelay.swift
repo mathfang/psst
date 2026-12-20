@@ -251,7 +251,9 @@ extension Peer: RelayPeer {}
         Never report the interface, announce a response, name a selection or quote a field label.
         Speak the actual proposal, including day and time together when given, even on a quick tap.
         Keep quoted message drafts exact. Give one thought per change. Don't add a follow-up.
-        Occasionally slip in a soft “mm-hm” as you move on. The chime covers sends.
+        When a line opens with an acknowledgment, keep that beat. Give a quick warm “okay”,
+        “perfect” or similar in your own words, then flow straight into the rest in one breath.
+        Vary it naturally. If the acknowledgment stands alone, stop there. No delivery reports.
 
         Delegate spoken decisions, approvals, edits, deferrals and back requests promptly. Include
         relative changes. Stay silent while waiting. Never delegate your own speech or a phone cue.
