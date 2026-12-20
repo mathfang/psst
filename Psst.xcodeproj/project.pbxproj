@@ -12,6 +12,7 @@
 		10BA0EAC9EB7D537A7C2A639 /* PsstWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A7265BD3B5DF12795A383C90 /* PsstWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1104A628F54D55A343EF0125 /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD95E4A43F8FDF343FD69248 /* LiveActivityController.swift */; };
 		1279D4FED4BAF3803A6B14FE /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20DC37B09C2410E948CACE9 /* HomeView.swift */; };
+		512132E9E28D909C6F4906A1 /* QueueArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF54BD08A13022AB689886AC /* QueueArtwork.swift */; };
 		194E9E773DA0CA79222A496E /* CallVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5AA443909CFE4BC4FB2FD0 /* CallVoice.swift */; };
 		365AD186A4EB62DD23A7110C /* ActivityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E987E115CBA6AE2B34BF7F /* ActivityCard.swift */; };
 		3DDE482EE36E414B116AF82E /* ActivityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E987E115CBA6AE2B34BF7F /* ActivityCard.swift */; };
@@ -20,6 +21,7 @@
 		4E9490F1520F09C0D8E5EE8D /* Peer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECCE05316E1AACDC9D795C69 /* Peer.swift */; };
 		5379932081651B4A99DF435A /* SpokenChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842226B723A745E779DF1617 /* SpokenChoice.swift */; };
 		549670C31D74C8588C5B94EF /* CallContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC321B526D2D199CDE413764 /* CallContent.swift */; };
+		06763499BCF0703B48672E15 /* LiquidPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A957EAAD15B86C87BFC5677D /* LiquidPicker.swift */; };
 		67C21C581522AD1B961C0760 /* PsstLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47AC39DCE78824B4124F28D /* PsstLiveActivity.swift */; };
 		6BA07DA9DCBB586357F863B0 /* NoticeServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA13C90F42B167CF6D0E1C64 /* NoticeServices.swift */; };
 		809AB01426F7A286D7BB2AFE /* PsstActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA8C4B152FEBF77CB57DBE7 /* PsstActivityAttributes.swift */; };
@@ -82,14 +84,16 @@
 		A19901A2A7B52BEE9CE83316 /* CallControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallControls.swift; sourceTree = "<group>"; };
 		A59EB89198FB40E15D95B087 /* QueueIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueIndicator.swift; sourceTree = "<group>"; };
 		A664F5E25ADD7B1908B92048 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		A7265BD3B5DF12795A383C90 /* PsstWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PsstWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A7265BD3B5DF12795A383C90 /* PsstWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PsstWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AD95E4A43F8FDF343FD69248 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
 		C47AC39DCE78824B4124F28D /* PsstLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PsstLiveActivity.swift; sourceTree = "<group>"; };
 		CC321B526D2D199CDE413764 /* CallContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallContent.swift; sourceTree = "<group>"; };
+		A957EAAD15B86C87BFC5677D /* LiquidPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidPicker.swift; sourceTree = "<group>"; };
 		D70E4DB8217B2D5B8EF658B8 /* RelayApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayApp.swift; sourceTree = "<group>"; };
 		DA13C90F42B167CF6D0E1C64 /* NoticeServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeServices.swift; sourceTree = "<group>"; };
 		ECCE05316E1AACDC9D795C69 /* Peer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Peer.swift; sourceTree = "<group>"; };
 		F20DC37B09C2410E948CACE9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		FF54BD08A13022AB689886AC /* QueueArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueArtwork.swift; sourceTree = "<group>"; };
 		F98D9D5A72E1075EB3CE140F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -198,6 +202,7 @@
 			isa = PBXGroup;
 			children = (
 				F20DC37B09C2410E948CACE9 /* HomeView.swift */,
+				FF54BD08A13022AB689886AC /* QueueArtwork.swift */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -224,6 +229,7 @@
 			isa = PBXGroup;
 			children = (
 				CC321B526D2D199CDE413764 /* CallContent.swift */,
+				A957EAAD15B86C87BFC5677D /* LiquidPicker.swift */,
 				A19901A2A7B52BEE9CE83316 /* CallControls.swift */,
 				1AB8B4A51939ED41FF472E84 /* CallView.swift */,
 			);
@@ -329,12 +335,6 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
-					35AAE85E306BFC0DFA46697E = {
-						DevelopmentTeam = "";
-					};
-					50F9149925EC4D4BAAF56F3A = {
-						DevelopmentTeam = "";
-					};
 					FCD8E23B11B2DAC4FBB6001A = {
 						DevelopmentTeam = "";
 					};
@@ -381,6 +381,7 @@
 			files = (
 				365AD186A4EB62DD23A7110C /* ActivityCard.swift in Sources */,
 				549670C31D74C8588C5B94EF /* CallContent.swift in Sources */,
+				06763499BCF0703B48672E15 /* LiquidPicker.swift in Sources */,
 				0065C827796A443AE454955E /* CallControls.swift in Sources */,
 				B550023E144CE3C6C2A9E92C /* CallSession.swift in Sources */,
 				D665F840E5B67D0CA6BCEE0D /* CallView.swift in Sources */,
@@ -388,6 +389,7 @@
 				BA2E348D9C989922E59FC3C1 /* DuplexAudio.swift in Sources */,
 				E500F84145F2DBCEEFCDB818 /* Highlighted.swift in Sources */,
 				1279D4FED4BAF3803A6B14FE /* HomeView.swift in Sources */,
+				512132E9E28D909C6F4906A1 /* QueueArtwork.swift in Sources */,
 				1104A628F54D55A343EF0125 /* LiveActivityController.swift in Sources */,
 				EA9C29F4E9D2DB253C8002AB /* Notice.swift in Sources */,
 				6BA07DA9DCBB586357F863B0 /* NoticeServices.swift in Sources */,
@@ -509,6 +511,7 @@
 		3E9C3D8F5B325BDB85399951 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Widgets/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -524,6 +527,7 @@
 		6FF8D1D5EEE50D670ABB75FD /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Widgets/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -560,6 +564,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -577,6 +582,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
 				LD_RUNPATH_SEARCH_PATHS = (

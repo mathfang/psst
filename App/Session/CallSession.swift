@@ -54,15 +54,10 @@ import Foundation
     var urgent: Bool { queue.contains(where: \.urgent) }
 
     func marks(inCall: Bool) -> [QueueItem] {
-        // Keep the full count for accessibility, even when only three marks fit.
         let deferred = !inCall && progress.pending.isEmpty
         let ids = deferred ? progress.parked : progress.pending
-        let firstVisible = max(0, ids.count - 3)
-        return ids.reversed().enumerated().compactMap { offset, id in
-            guard let notice = catalog.first(where: { $0.id == id }) else { return nil }
-            let highlight = !deferred && (inCall ? id == ids.first : notice.urgent)
-            return QueueItem(id: id.rawValue, shape: .at(max(0, offset - firstVisible)),
-                             accent: highlight ? notice.accent : nil)
+        return ids.reversed().map { id in
+            QueueItem(id: id.rawValue, shape: id.shape, accent: id.accent)
         }
     }
 

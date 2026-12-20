@@ -3,12 +3,28 @@ import Foundation
 enum Scenario: String, Codable, CaseIterable, Identifiable {
     case schedule, decision, snooze, briefing, tone, priority
     var id: String { rawValue }
+
+    var shape: NoticeShape {
+        switch self {
+        case .schedule, .priority: .square
+        case .decision, .tone: .circle
+        case .snooze, .briefing: .triangle
+        }
+    }
+
+    var accent: NoticeAccent {
+        switch self {
+        case .schedule: .category
+        case .decision: .binary
+        case .snooze: .number
+        case .briefing, .tone, .priority: .detail
+        }
+    }
 }
 
 struct Notice: Identifiable, Hashable {
     let id: Scenario
     let prompt: String
-    let accent: NoticeAccent
     let urgent: Bool
     let fields: [Field]
     let details: [String]

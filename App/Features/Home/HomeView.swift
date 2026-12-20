@@ -5,71 +5,126 @@ struct HomeView: View {
 
     @ObservedObject var activity: LiveActivityController
 
+    @State private var studying = false
+    @State private var reviewing = false
+
+    private var waiting: [Scenario] {
+        session.progress.pending.isEmpty ? session.progress.parked : session.progress.pending
+    }
+
+    private var headline: AttributedString {
+        var text = AttributedString(waiting.count == 1 ? "1 psst needs your attention." : "\(waiting.count) pssts need your attention.")
+        let count = session.progress.parked.count
+        if count > 0 {
+            var saved = AttributedString("\n\(count) saved for later")
+            saved.foregroundColor = Color.white.opacity(0.55)
+            text += saved
+        }
+        return text
+    }
+
     var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
-                Text("psst").font(.largeTitle.bold()).tracking(-1)
-                Spacer()
+        home
+            .fullScreenCover(isPresented: $studying) { SliderStudy() }
+            .fullScreenCover(isPresented: $reviewing) { ReceiptsView(session: session) }
+    }
+
+    @ViewBuilder private var home: some View {
+        if waiting.isEmpty {
+            PsstScreen(message: "All sorted!", menuLabel: "Demo scenarios") {
+                Button("Review results", systemImage: "checklist") { reviewing = true }
+                demoActions
+            } art: {
+                Text("Nothing to see now. Pssts will collect here in the future.")
+                    .font(.title2.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 311)
+                    .padding(.horizontal, 19)
+                    .padding(.bottom, 53)
+            } controls: {
                 Menu {
-                    Button("Restart demo", systemImage: "arrow.counterclockwise") { session.reset() }
-                    Section("Start with") {
-                        ForEach(Scenario.allCases) { scenario in
-                            Button(scenario.rawValue.capitalized) {
-                                session.reset(beginningWith: scenario)
-                                session.start()
-                            }
-                        }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis").frame(width: 44, height: 44)
-                        .background(Palette.surface, in: Circle())
-                }.accessibilityLabel("Demo scenarios")
+                    Button("Review results", systemImage: "checklist") { reviewing = true }
+                    demoActions
+                } label: { callLabel }
+                .psstButton()
             }
-            Spacer()
-            if activity.unavailable {
-                Button("Retry Live Activity", systemImage: "arrow.clockwise") {
-                    Task { await activity.show(session.snapshot, explicit: true) }
-                }.font(.subheadline).frame(minHeight: 44).padding(.horizontal, 12)
-                Text("Check Live Activities in Settings if unavailable.").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 12)
-            }
-            Text("Demo · Nothing will be sent")
-                .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 12)
-            ActivityCard(state: session.snapshot, onCall: { session.start() })
-                .background(Palette.surface, in: Capsule())
-            if !session.progress.parked.isEmpty {
-                Text("\(session.progress.parked.count) saved for your next call")
-                    .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 12)
+        } else {
+            PsstScreen(message: headline, menuLabel: "Demo scenarios") {
+                demoActions
+            } art: {
+                Color.clear
+                    .frame(minHeight: 220)
+                    .anchorPreference(key: QueueBounds.self, value: .bounds) { [.idle: $0] }
+            } controls: {
+                Button(action: session.start) { callLabel }
+                    .psstButton(prominent: true)
+                    .accessibilityHint("Starts a demo call. Nothing will be sent.")
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 24).tint(.white)
+    }
+
+    private var callLabel: some View {
+        Label("Call", systemImage: "phone.fill")
+            .labelStyle(.titleAndIcon)
+            .font(.body.weight(.medium))
+            .padding(.horizontal, 14).frame(minHeight: 48)
+    }
+
+    @ViewBuilder private var demoActions: some View {
+        Button("Slider study", systemImage: "dial.medium") { studying = true }
+        DemoActions(session: session, activity: activity)
     }
 }
 
-struct ReceiptsView: View {
+private struct DemoActions: View {
+    @ObservedObject var session: CallSession
+    @ObservedObject var activity: LiveActivityController
+
+    var body: some View {
+        Section("Demo · Nothing will be sent") {
+            Button("Restart demo", systemImage: "arrow.counterclockwise") { session.reset() }
+            if activity.unavailable {
+                Button("Retry Live Activity", systemImage: "arrow.clockwise") {
+                    Task { await activity.show(session.snapshot, explicit: true) }
+                }
+            }
+        }
+        Section("Start with") {
+            ForEach(Scenario.allCases) { scenario in
+                Button(scenario.rawValue.capitalized) {
+                    session.reset(beginningWith: scenario)
+                    session.start()
+                }
+            }
+        }
+    }
+}
+
+private struct ReceiptsView: View {
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject var session: CallSession
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(session.progress.parked.isEmpty ? "Empty plate!" : "That’s it for now.")
-                .font(.largeTitle.bold())
-            Text("Demo complete. Nothing was sent or changed.").foregroundStyle(.secondary)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    ForEach(session.progress.receipts, id: \.self) { value in
-                        Label(value, systemImage: "checkmark").tint(Palette.green)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if !session.progress.parked.isEmpty {
-                        Label("\(session.progress.parked.count) saved for later", systemImage: "clock")
+        PsstScreen(message: "All sorted!", menuLabel: "Results") {
+            Button("Done") { dismiss() }
+        } art: {
+            VStack(alignment: .leading, spacing: 17) {
+                ForEach(session.progress.receipts.indices, id: \.self) { i in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: "checkmark").foregroundStyle(Palette.green)
+                        Text(session.progress.receipts[i])
                     }
                 }
+                Text("Demo only. Nothing was sent or changed.")
+                    .font(.body).foregroundStyle(.secondary)
             }
-            Button {
-                session.pause()
-            } label: {
-                Text("Done").font(.headline).frame(maxWidth: .infinity, minHeight: 54)
-                    .background(Palette.control, in: Capsule())
-            }.buttonStyle(PressableStyle())
-        }.padding(28)
+            .font(.title2.weight(.medium))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.horizontal, 19).padding(.top, 24)
+        } controls: {
+            Button("Done") { dismiss() }.padding(.horizontal, 16).frame(height: 48).psstButton()
+        }
+        .preferredColorScheme(.dark)
     }
 }

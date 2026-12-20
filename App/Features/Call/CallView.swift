@@ -4,32 +4,35 @@ struct CallView: View {
     @ObservedObject var session: CallSession
     @ObservedObject var voice: CallVoice
     @State private var pairing = false
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     @FocusState private var controlsFocused: Bool
 
     var body: some View {
-        GeometryReader { proxy in
-            let compact = proxy.size.height < 630 || typeSize.isAccessibilitySize
-            let diameter = compact ? CGFloat(58) : min(84, proxy.size.width * 0.22)
-            VStack(spacing: 8) {
-                toolbar
-                if let notice = session.current, let draft = session.draft {
-                    ScrollViewReader { reader in
-                        ScrollView {
-                            CallContent(notice: notice, draft: draft)
-                                .frame(maxWidth: .infinity, alignment: .leading).id("question")
-                        }
-                        .scrollBounceBehavior(.basedOnSize)
-                        .onChange(of: session.current?.id) { reader.scrollTo("question", anchor: .top) }
+        Group {
+            if let notice = session.current, let draft = session.draft {
+                let content = CallContent(notice: notice, draft: draft, select: { index in
+                    guard session.current?.id == notice.id,
+                          let current = session.draft, current.field == draft.field,
+                          current.index != index else { return }
+                    session.apply(.step(index - current.index))
+                }, editing: voice.setScrubbing)
+                PsstScreen(message: content.message(last: session.queue.count == 1),
+                           remaining: session.progress.pending, menuLabel: "Call and confirmation options") {
+                    CallControls(session: session, notice: notice, draft: draft)
+                    if session.canBack {
+                        Button("Back", systemImage: "arrow.uturn.backward") { session.apply(.back) }
                     }
-                    CallControls(session: session, notice: notice, draft: draft, diameter: diameter)
+                    if notice.id != .decision || draft.index != 2 {
+                        Button("Save for later", systemImage: "clock") { session.apply(.later) }
+                    }
+                    voiceActions
+                } art: {
+                    content.id(notice.id)
+                } controls: {
+                    phoneControls
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 16)
-            .background(Palette.surface, in: RoundedRectangle(cornerRadius: 46, style: .continuous))
-            .padding(10)
         }
+        .modifier(CallEdgeActions(session: session))
         .focusable()
         .focusEffectDisabled()
         .focused($controlsFocused)
@@ -43,36 +46,24 @@ struct CallView: View {
         .alert("Voice paused", isPresented: Binding(get: { voice.error != nil }, set: { if !$0 { voice.error = nil } })) {
             Button("OK") { voice.error = nil }
         } message: { Text(voice.error ?? "") }
-        .sensoryFeedback(.selection, trigger: session.selection)
+        .onChange(of: session.selection) { SliderHaptics.shared.land() }
         .sensoryFeedback(.impact(weight: .medium), trigger: session.confirmation)
         .sensoryFeedback(.impact(flexibility: .rigid), trigger: session.boundary)
         .sensoryFeedback(.success, trigger: session.completion)
     }
 
-    private var toolbar: some View {
-        HStack(spacing: 0) {
-            Menu {
-                if session.canBack { Button("Back", systemImage: "arrow.uturn.backward") { session.apply(.back) } }
-                Button("Save for later", systemImage: "clock") { session.apply(.later) }
-                if voice.mode != .silent { Button("Disconnect voice") { voice.stop() } }
-            } label: {
-                HStack(spacing: 5) {
-                    Text("Demo").font(.subheadline.weight(.medium))
-                    Image(systemName: "chevron.down").font(.caption2.bold())
-                }.frame(minWidth: 60, minHeight: 44)
+    @ViewBuilder private var voiceActions: some View {
+        if voice.mode != .silent {
+            if !voice.route.isEmpty {
+                Button(voice.route, systemImage: "speaker.wave.2.fill") { voice.toggleSpeaker() }
+                    .disabled(voice.route != "Speaker" && voice.route != "Earpiece")
             }
-            Spacer()
-            if voice.reconnecting {
-                Text("Reconnecting…").font(.caption)
-            } else if !voice.route.isEmpty {
-                Button { voice.toggleSpeaker() } label: {
-                    Label(voice.route, systemImage: voice.route == "Speaker" ? "speaker.wave.2.fill" :
-                          voice.route == "Earpiece" ? "phone.fill" : "headphones")
-                        .font(.caption).lineLimit(1).frame(minHeight: 44)
-                }
-                .disabled(voice.route != "Speaker" && voice.route != "Earpiece")
-                .accessibilityHint("Toggle between the earpiece and speaker")
-            }
+            Button("Disconnect voice") { voice.stop() }
+        }
+    }
+
+    private var phoneControls: some View {
+        HStack(spacing: 12) {
             Button {
                 switch voice.mode {
                 case .silent: pairing = true
@@ -81,10 +72,11 @@ struct CallView: View {
                 }
             } label: {
                 Group {
-                    if voice.mode == .searching { ProgressView() }
+                    if voice.mode == .searching || voice.reconnecting { ProgressView() }
                     else { Image(systemName: voice.mode == .live ? "mic.fill" : "mic.slash.fill") }
-                }.frame(width: 44, height: 44)
+                }.font(.title3).frame(width: 48, height: 48)
             }
+            .psstButton()
             .foregroundStyle(voice.mode == .live ? Palette.green : .white)
             .accessibilityLabel(voice.mode == .silent ? "Connect live voice" :
                                 voice.mode == .searching ? "Cancel pairing" :
@@ -93,9 +85,9 @@ struct CallView: View {
                 voice.stop()
                 session.pause()
             } label: {
-                Image(systemName: "phone.down.fill").frame(width: 44, height: 44)
-            }.accessibilityLabel("End call and save progress")
-        }.tint(.white).foregroundStyle(.white.opacity(0.75))
+                Image(systemName: "phone.down.fill").font(.title3).frame(width: 48, height: 48)
+            }.psstButton().accessibilityLabel("End call and save progress")
+        }
     }
 }
 

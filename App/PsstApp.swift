@@ -9,16 +9,30 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup {
+            let phase = session.phase
+            let pending = session.progress.pending
+            let home = phase != .asking
+            let waiting = home && pending.isEmpty ? session.progress.parked : pending
             ZStack {
                 Palette.backdrop.ignoresSafeArea()
                 switch session.phase {
-                case .idle: HomeView(session: session, activity: activity)
+                case .idle, .finished:
+                    HomeView(session: session, activity: activity)
+                        .task(id: voice.mode) {
+                            // Preserve the final voice turn until playback has drained.
+                            if session.phase == .finished && voice.mode == .silent { session.pause() }
+                        }
                 case .asking: CallView(session: session, voice: voice)
-                case .finished: ReceiptsView(session: session)
+                }
+            }
+            .overlayPreferenceValue(QueueBounds.self) { anchors in
+                GeometryReader { proxy in
+                    QueueArtwork(items: waiting, home: home,
+                                 bounds: anchors[home ? .idle : .asking].map { proxy[$0] })
                 }
             }
             .preferredColorScheme(.dark)
-            .animation(reduced ? nil : .easeOut(duration: 0.18), value: session.phase == .idle)
+            .animation(reduced ? nil : .easeOut(duration: 0.18), value: home)
             .task(id: session.snapshot) { await activity.show(session.snapshot) }
             .onChange(of: session.revision) { voice.update() }
             .onChange(of: scene) {

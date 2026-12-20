@@ -101,10 +101,19 @@ import Combine
         }
     }
 
+    private var scrubbing = false
+
+    func setScrubbing(_ active: Bool) {
+        scrubbing = active
+        if !active { update() }
+    }
+
     func update(pairing: Bool = false) {
         guard let session else { return }
         if session.phase == .idle { stop(); return }
         guard let link else { if session.phase == .finished { stop() }; return }
+        // Keep revisions current during a drag but speak only the final proposal.
+        if scrubbing && !pairing && session.phase == .asking { return }
         if !pairing && deliveredRevision == session.revision { return }
         let prompt = session.voicePrompt(opening: pairing)
         if !prompt.line.isEmpty {

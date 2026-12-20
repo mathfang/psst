@@ -74,6 +74,7 @@ final class DuplexAudio {
     func start(fallback: Bool, _ deliver: @escaping (Data) -> Void) throws {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: fallback ? .default : .voiceChat, options: [.allowBluetoothHFP])
+        try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
         try session.setActive(true)
         let input = engine.inputNode
         if !fallback { try input.setVoiceProcessingEnabled(true) }

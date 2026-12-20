@@ -8,12 +8,12 @@ enum Palette {
     static let ink = Color.white
     static let quietInk = Color.white.opacity(0.45)
     static let green = Color(hex: 0x00DD00)
-    static let orange = Color(hex: 0xDD5C00)
-
     static func color(for accent: NoticeAccent?) -> Color {
         switch accent {
-        case .reply?: green
-        case .decision?: orange
+        case .category?: green
+        case .number?: Color(hex: 0xFFD000)
+        case .detail?: Color(hex: 0xE46EFF)
+        case .binary?: ink
         case nil: ink
         }
     }

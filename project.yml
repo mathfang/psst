@@ -24,6 +24,7 @@ targets:
       properties:
         CFBundleDisplayName: psst
         UILaunchScreen: {}
+        CADisableMinimumFrameDurationOnPhone: true
         NSSupportsLiveActivities: true
         NSMicrophoneUsageDescription: Speak to psst during an optional live demo call.
         NSLocalNetworkUsageDescription: Connect to the psst voice relay on your Mac.
