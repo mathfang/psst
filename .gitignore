@@ -1,0 +1,8 @@
+.DS_Store
+.env
+.env.*
+DerivedData/
+xcuserdata/
+*.xcuserstate
+/psst-history.bundle
+/psst-git-log.txt
