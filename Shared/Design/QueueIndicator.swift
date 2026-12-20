@@ -31,7 +31,7 @@ struct QueueIndicator: View {
 
     var body: some View {
         HStack(spacing: glyphSize * 0.3) {
-            ForEach(items) { item in
+            ForEach(items.suffix(3)) { item in
                 ShapeGlyph(shape: item.shape, color: Palette.color(for: item.accent), size: glyphSize)
                     .transition(.scale.combined(with: .opacity))
             }

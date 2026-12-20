@@ -46,11 +46,11 @@ struct CallContent: View {
         case .snooze:
             chip(value)
             HStack(spacing: 0) {
-                ForEach(0...draft.options(notice).count, id: \.self) { i in
+                ForEach(draft.options(notice).indices, id: \.self) { i in
                     if i > 0 {
-                        Rectangle().fill(i <= draft.index+1 ? accent : Palette.control).frame(height: 4)
+                        Rectangle().fill(i <= draft.index ? accent : Palette.control).frame(height: 4)
                     }
-                    let active = i == draft.index+1
+                    let active = i == draft.index
                     Circle().fill(active ? .white : (i <= draft.index ? accent : Color.gray))
                         .frame(width: active ? 17 : 7, height: active ? 17 : 7)
                 }

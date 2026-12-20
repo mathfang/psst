@@ -6,8 +6,8 @@ Native iPhone demo for a short, interruptible call about six decisions. The demo
 
 ## Run on iPhone
 
-1. Open Psst.xcodeproj in Xcode. Choose the Psst scheme and your iPhone running iOS 17 or later. Select the same development team for Psst and PsstWidgets under Signing & Capabilities. If the bundle identifiers are taken, change both, preserving the app prefix on the widget.
-2. Run the app. Tap the phone to begin, or tap the Live Activity on the Lock Screen. The home ellipsis restarts the demo or starts at a selected scenario. Up to three marks show the next items. The current one is on the right.
+1. Open Psst.xcodeproj in Xcode. Choose the Psst scheme and your iPhone running iOS 17.6 or later. Select the same development team for Psst and PsstWidgets under Signing & Capabilities. If the bundle identifiers are taken, change both, preserving the app prefix on the widget.
+2. Run the app. Tap the phone to begin, or tap the Live Activity on the Lock Screen. The home ellipsis restarts the demo or starts at a selected scenario. Up to three marks show the next items. VoiceOver announces the full queue count. The current one is on the right.
 3. Try + for Wednesday, ✓ to lock the day, + for evening and ✓ for review. On review, − selects Edit and + selects Later. Press ✓ on Send to simulate the reply. No accounts are needed for touch.
 4. Tap Demo for Back or Save for later. Hang up to preserve the draft. Deferred items return on the next call after the active queue is finished. The final screen lists simulated outcomes.
 

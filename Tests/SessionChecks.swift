@@ -7,6 +7,8 @@ import Foundation
         defer { defaults.removePersistentDomain(forName: suite) }
         let s = CallSession(defaults: defaults)
         precondition(s.urgent && s.queue.count == 6)
+        precondition(s.marks(inCall: false).count == 6)
+        precondition(s.marks(inCall: true).suffix(3).map(\.shape) == [.circle, .diamond, .square])
         s.start()
         let start = s.revision
         s.apply(.step(-1))
@@ -52,6 +54,8 @@ import Foundation
             try await Task.sleep(for: .milliseconds(1100))
         }
         precondition(s.phase == .finished && s.progress.receipts.count == 5)
+        precondition(s.marks(inCall: false).map(\.id) == ["decision"])
+        precondition(!s.urgent)
         s.pause()
         s.start()
         precondition(s.current?.id == .decision)

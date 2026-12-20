@@ -30,7 +30,7 @@ struct PsstLiveActivity: Widget {
                         .padding(.trailing, 4)
                 }
             } compactLeading: {
-                QueueIndicator(items: Array(state.queue.suffix(3)), glyphSize: 8)
+                QueueIndicator(items: state.queue, glyphSize: 8)
             } compactTrailing: {
                 Image(systemName: "phone.fill")
                     .foregroundStyle(state.isUrgent ? Palette.green : Palette.ink)
