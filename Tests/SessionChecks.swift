@@ -91,6 +91,49 @@ import Foundation
         s.pause()
         s.start()
         precondition(s.current?.id == .decision)
+        // A natural turn can set a new value and complete it with one cue.
+        s.reset()
+        s.start()
+        say("Yeah, let's do Wednesday evening")
+        precondition(s.progress.receipts.first?.contains("Wednesday evening") == true)
+        precondition(s.liveCue(includeReceipt: true).contains("Next,"))
+        say("sure looks good")
+        precondition(s.current?.id == .snooze && s.liveCue(includeReceipt: true).contains("Also,"))
+        let before = s.revision
+        for phrase in ["yeah lets do", "yeah lets do 12 min", "15 or 20 minutes",
+                       "sure, wait", "maybe fifteen", "make it 15 minutes?", "yeah but 20"] {
+            say(phrase)
+            precondition(s.revision == before && s.turn(phrase, at: before)?.candidates.isEmpty == true)
+        }
+        say("yeah lets do 15 min")
+        precondition(s.revision == before + 1 && s.current?.id == .briefing)
+        precondition(s.progress.receipts.last == "Reminder in 15 min.")
+        precondition(s.liveCue(includeReceipt: true).contains("15 minutes"))
+        precondition(!s.liveCue(includeReceipt: false).contains("15 minutes"))
+        say("what's next?")
+        precondition(s.current?.id == .tone)
+        say("Sure, make it warmer and send it.")
+        precondition(s.progress.receipts.last?.contains("love to") == true)
+        precondition(s.liveCue(includeReceipt: true).contains("Finally,"))
+        say("just mentions please")
+        precondition(s.phase == .finished && s.progress.receipts.last == "Mentions during dinner.")
+        precondition(!s.liveCue(includeReceipt: true).contains("Finally,"))
+        for phrase in ["yeah let's do 15min", "OK, make that fifteen minutes", "15 minutes works for me",
+                       "Please remind me in fifteen", "sure, 15 minutes sounds great"] {
+            s.reset(beginningWith: .snooze)
+            s.start()
+            say(phrase)
+            precondition(s.progress.receipts == ["Reminder in 15 min."], "Failed: " + phrase)
+        }
+        s.reset(beginningWith: .decision)
+        s.start()
+        say("let's move on")
+        precondition(s.progress.parked == [.decision] && s.progress.receipts.isEmpty)
+        let freeform = s.turn("a quarter of an hour would suit me", at: s.revision)!
+        precondition(freeform.interpreted("99") == nil && freeform.interpreted("2 or 3") == nil)
+        if let answer = freeform.interpreted("2") { s.apply(answer) }
+        precondition(s.progress.receipts == ["Reminder in 15 min."])
+        print("PASS • conversational changes, casual approvals, handoffs, ambiguous choices and model bounds")
         print("PASS • instant checkmark, hands-free queue, mixed input, corrections, deferral, persistence and stale approvals")
     }
 }

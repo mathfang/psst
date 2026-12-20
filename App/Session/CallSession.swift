@@ -14,6 +14,8 @@ import Foundation
     private let defaults: UserDefaults
     private let storage = "psst.demo.progress.v1"
     private(set) var acknowledgment: String?
+    private var transition: String?
+    private var transitions = 0
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var progress: Progress
@@ -79,11 +81,12 @@ import Foundation
         if let first, let i = ids.firstIndex(of: first) {
             ids = Array(ids[i...])
         }
+        transitions = 0
         progress = Progress(pending: ids)
         changed()
     }
 
-    private func ask(after receipt: String? = nil) {
+    private func ask(after receipt: String? = nil, deferred: Bool = false) {
         if let notice = current {
             if draft == nil { progress.draft = Draft(notice) }
             phase = .asking
@@ -91,22 +94,32 @@ import Foundation
             phase = .finished
         }
         changed(receipt)
+        if (receipt != nil || deferred) && !progress.pending.isEmpty {
+            transition = progress.pending.count == 1 ? "Finally," : ["Next,", "Also,", "By the way,", "And"][transitions % 4]
+            transitions += 1
+        }
     }
 
     private func changed(_ receipt: String? = nil) {
+        transition = nil
         acknowledgment = receipt
         revision += 1
         defaults.set(try? JSONEncoder().encode(progress), forKey: storage)
     }
 
-    func wouldConfirm(_ phrase: String) -> Bool {
-        guard let notice = current, let draft else { return false }
-        return SpokenChoice.parse(phrase, notice: notice, draft: draft) == .confirm
+    func turn(_ phrase: String, at version: Int) -> SpokenChoice? {
+        guard phase == .asking, revision == version, let notice = current, let draft else { return nil }
+        return SpokenChoice(phrase, notice: notice, draft: draft)
     }
 
     func hear(_ phrase: String, at version: Int) {
-        guard revision == version, let notice = current, let draft,
-              let intent = SpokenChoice.parse(phrase, notice: notice, draft: draft) else { return }
+        if let intent = turn(phrase, at: version)?.intent { apply(intent) }
+    }
+
+    func resolve(_ turn: SpokenChoice, at version: Int) async {
+        guard revision == version, !Task.isCancelled else { return }
+        if let intent = turn.intent { apply(intent); return }
+        guard let intent = await turn.infer(), !Task.isCancelled, revision == version else { return }
         apply(intent)
     }
 
@@ -117,14 +130,10 @@ import Foundation
             let index = next.index + delta
             guard next.options(notice).indices.contains(index) else { boundary += 1; return }
             next.select(index)
-        case .schedule(let day, let period):
-            guard notice.id == .schedule else { return }
-            if let day { next.choices[0] = day }
-            if let period { next.choices[1] = period }
-            next.field = 1
-        case .select(let field, let index):
-            next.field = field
-            next.select(index)
+        case .answer(let proposal, let finish):
+            guard proposal.valid(for: notice) else { return }
+            next = proposal
+            if finish { complete(next, notice); return }
         case .back:
             guard canBack else { boundary += 1; return }
             next.field -= 1
@@ -135,14 +144,7 @@ import Foundation
             switch next.confirm(notice) {
             case .changed: confirmation += 1
             case .deferItem: park(); return
-            case .finish:
-                // The fictional action and next prompt form a single revision.
-                progress.receipts.append(next.detail(notice).spoken)
-                progress.pending.removeFirst()
-                progress.draft = nil
-                completion += 1
-                ask(after: notice.acknowledgment)
-                return
+            case .finish: complete(next, notice); return
             }
         }
         if intent != .confirm { selection += 1 }
@@ -150,11 +152,25 @@ import Foundation
         changed()
     }
 
+    private func complete(_ answer: Draft, _ notice: Notice) {
+        if notice.id == .decision && answer.index == 2 { park(); return }
+        // Apply the whole spoken decision in one revision, without a preview cue.
+        let changedChoice = answer != draft
+        progress.receipts.append(answer.detail(notice).spoken)
+        progress.pending.removeFirst()
+        progress.draft = nil
+        completion += 1
+        let receipt = notice.id == .snooze && changedChoice
+            ? "OK, \(answer.values(notice)[0].replacingOccurrences(of: " min", with: " minutes"))."
+            : notice.acknowledgment
+        ask(after: receipt)
+    }
+
     private func park() {
         let id = progress.pending.removeFirst()
         progress.parked.append(id)
         progress.draft = nil
-        ask()
+        ask(deferred: true)
     }
 
     var cue: String {
@@ -173,8 +189,10 @@ import Foundation
     }
 
     func liveCue(includeReceipt: Bool) -> String {
-        guard includeReceipt, let acknowledgment else { return cue }
-        return "Completed in demo. Say exactly “\(acknowledgment)” first. Then: \(cue)"
+        guard includeReceipt else { return cue }
+        let opening = acknowledgment.map { "Completed in demo. Say “\($0)” once. " } ?? ""
+        let bridge = transition.map { "Lead into the next topic with “\($0)” " } ?? ""
+        return opening + bridge + cue
     }
 }
 

@@ -203,14 +203,14 @@ import Combine
             guard mode == .live, session?.revision == version else { return }
             pendingSpeech?.cancel()
             fragment += part
-            let words = fragment
-            // Leave room for a trailing correction before treating a partial yes as ✓.
-            let delay = session?.wouldConfirm(words) == true ? 700 : 480
+            guard let turn = session?.turn(fragment, at: version) else { return }
+            // Keep collecting deltas through short pauses and any pending inference.
+            let delay = turn.commits ? 560 : 450
             pendingSpeech = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(delay))
                 guard !Task.isCancelled, let self else { return }
-                self.fragment = ""
-                self.session?.hear(words, at: version)
+                await self.session?.resolve(turn, at: version)
+                if !Task.isCancelled { self.fragment = "" }
             }
         default: break
         }

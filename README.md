@@ -35,7 +35,9 @@ The phone and Mac use an encrypted Multipeer Connectivity session. The key stays
 | Tone | Warmer | Preview the warm reply |
 | Priority | Everything | Allow all Studio chat messages in the simulation |
 
-During a call, “yes”, “that works”, “go ahead” and “sounds good” act like ✓ on the current choice. “Send it” works on a complete reply. A correction changes the selection without confirming. Recognition uses whole phrases and a short pause, so a long pause before a correction can count as approval. Try “next”, “previous”, “back”, “later” and “confirm”. The keyboard equivalents for −, + and ✓ are left arrow, right arrow and Return. AirPods are an audio route only. No media command authorizes an action.
+“Sure, looks good” approves a proposed answer. “Yeah, let’s do 15 minutes” changes and completes a reminder in one turn. “Make it warmer and send it” applies the new tone before advancing. “Move on” parks an unresolved decision and finishes a briefing. Live gets a transition with each new topic and “Finally” for the last one.
+
+The phone resolves common requests locally. If Apple Intelligence is available on iOS 26 or later, the on-device language model can interpret other phrasing within the current options. A new tap or transcript cancels pending interpretation. A pause before a correction can still count as approval. All actions remain simulated. Try “next”, “previous”, “back”, “later” and “confirm”. The keyboard equivalents for −, + and ✓ are left arrow, right arrow and Return. AirPods are an audio route only. No media command authorizes an action.
 
 ## Code map
 
