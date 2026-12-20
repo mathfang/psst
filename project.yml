@@ -1,0 +1,45 @@
+name: Psst
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""   # set your team here or in Xcode
+targets:
+  Psst:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: place.math.psst
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: psst
+        UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLName: place.math.psst
+            CFBundleURLSchemes: [psst]
+    dependencies:
+      - target: PsstWidgets
+  PsstWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: place.math.psst.widgets
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: psst
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
