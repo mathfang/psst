@@ -9,7 +9,7 @@ This directory is independent of the iPhone project. No connector writes to a re
 | Apple Calendar | The Mac probe read a nonempty EventKit window and detected a potential overlap. iOS 17 code type-checked. | Physical iPhone test. Duplicate calendars can produce apparent conflicts. |
 | Messages | A read-only existence check found a nonempty incoming iMessage in the Mac database. No content or identifiers were returned. | Test one opted-in thread and prove fresh delivery. The private Mac schema can change. This provides no direct iPhone inbox access. |
 | Mail | The separate ChatGPT Gmail connection found a recent inbox item. Graph pairing logic passed synthetic tests. | Verify Outlook with a real Entra registration. Gmail forwarding cannot establish sent-mail coverage. |
-| Voice | The SDP exchange, failure handling and browser script passed offline tests. | Run synthetic loopback, then verify actual GPT-Live speech, overlap and muted listening. |
+| Voice | Live browser test passed for a spoken correction. The user reported that the agent acknowledged the revised day and latency felt good. No timing was measured. | Verify speech overlap and muted listening separately. Repeat on iPhone. |
 
 ## Local checks
 
