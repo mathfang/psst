@@ -64,6 +64,50 @@ test('origin, one-session limit and upstream failure',async()=>{
   assert.equal(await call('http://127.0.0.1:47631'),409);
   assert.equal(requests,1);
 });
-test('browser test script parses',()=>{
-  new Script(readFileSync(new URL('Voice.html',import.meta.url),'utf8').split('<script>')[1].split('</script>')[0]);
+const browser = new Script(readFileSync(new URL('Voice.html',import.meta.url),'utf8').split('<script>')[1].split('</script>')[0]);
+test('browser test script parses',()=>assert.ok(browser));
+test('local tones attach their MediaStreams and mute only the input',async()=>{
+  const controls = new Map();
+  const document = {getElementById(id){
+    if(!controls.has(id)) controls.set(id,{});
+    return controls.get(id);
+  }};
+  const streams = [], attached = [];
+  class AudioContext {
+    resume() {}
+    close() {}
+    createOscillator(){return {frequency:{},connect(){},start(){}}}
+    createMediaStreamDestination(){
+      const track={enabled:true};
+      const stream={getAudioTracks:()=>[track]};
+      streams.push(stream);
+      return {stream};
+    }
+  }
+  class RTCPeerConnection {
+    iceGatheringState='complete';
+    energy=0;
+    addTrack(track,stream){
+      if(!streams.includes(stream)) throw TypeError('Expected a MediaStream');
+      assert.equal(stream.getAudioTracks()[0],track);
+      this.index=attached.push(stream)-1;
+    }
+    createOffer(){return {}}
+    createAnswer(){return {}}
+    setLocalDescription(d){this.localDescription=d}
+    setRemoteDescription(){}
+    getStats(){
+      const remote=attached[1-this.index].getAudioTracks()[0];
+      if(remote.enabled)this.energy+=1;
+      return [{type:'inbound-rtp',kind:'audio',totalAudioEnergy:this.energy}];
+    }
+    close(){}
+  }
+  browser.runInNewContext({document,window:{addEventListener(){}},AudioContext,RTCPeerConnection,
+    setTimeout(fn,ms){if(ms<1000)fn()},clearTimeout(){}});
+  await controls.get('local').onclick();
+  assert.match(controls.get('status').textContent,/^PASS/);
+  assert.equal(attached.length,2);
+  assert.deepEqual(attached,streams);
+  assert.deepEqual(attached.map(s=>s.getAudioTracks()[0].enabled),[false,true]);
 });

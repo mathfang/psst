@@ -47,7 +47,7 @@ el('local').onclick=async()=>{
     function tone(p,hz) {
       const src=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();
       src.frequency.value=hz;src.connect(dest);src.start();
-      const track=dest.stream.getAudioTracks()[0];p.addTrack(track,dest);return track;
+      const track=dest.stream.getAudioTracks()[0];p.addTrack(track,dest.stream);return track;
     }
     const input=tone(a,420);tone(b,660);
     await b.setRemoteDescription(await gathered(a,await a.createOffer()));
