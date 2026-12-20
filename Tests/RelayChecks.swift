@@ -13,6 +13,12 @@ private final class Probe: RelayPeer {
 
 @main enum RelayChecks {
     @MainActor static func main() async throws {
+        var opening = CallOpening()
+        precondition(opening.prepare("") == nil)
+        precondition(opening.prepare("Monday") == "OPEN\npsst!\nMonday")
+        precondition(opening.prepare("Thursday") == "Thursday")
+        precondition(opening.prepare("Monday") == "Monday")
+        print("PASS • one psst opening per call across changes and re-pairing the same session")
         try checkDelegation()
         let start = Date()
         var progress = AudioProgress()

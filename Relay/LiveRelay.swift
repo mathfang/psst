@@ -43,6 +43,18 @@ struct AudioProgress {
     var verified: Bool { (incoming > 0 || muted) && outgoing > 0 && route != nil }
 }
 
+/// Lives for one paired call, including brief reconnects.
+struct CallOpening {
+    private(set) var delivered = false
+
+    mutating func prepare(_ notes: String) -> String? {
+        guard !notes.isEmpty else { return nil }
+        guard !delivered else { return notes }
+        delivered = true
+        return "OPEN\npsst!\n" + notes
+    }
+}
+
 protocol RelayPeer: AnyObject {
     var receive: (Packet) -> Void { get set }
     var failed: (String) -> Void { get set }
@@ -79,7 +91,7 @@ extension Peer: RelayPeer {}
     private var connected = false
     private var lastContact = Date()
     private var recoveryDeadline: Date?
-    private var greeted = false
+    private var opening = CallOpening()
     @Published private(set) var localCheck = false
 
     func pair(_ apiKey: String, local: Bool = false) {
@@ -89,7 +101,7 @@ extension Peer: RelayPeer {}
         localCheck = local
         progress = AudioProgress()
         diagnostics = ""
-        greeted = false
+        opening = CallOpening()
         key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         code = String(Int.random(in: 10000000...99999999))
         status = local ? "Local check • Enter this code on iPhone" : "Enter this code in the iPhone call"
@@ -164,7 +176,7 @@ extension Peer: RelayPeer {}
                 link?.send(.pcm(data))
             } else {
                 send(["type":"session.input_audio.append", "audio":data.base64EncodedString()])
-                if !greeted { update() }
+                if !opening.delivered { update() }
             }
         case .muted(let muted) where started:
             if progress.muted != muted && !localCheck {
@@ -172,7 +184,7 @@ extension Peer: RelayPeer {}
             }
             if muted { tools.invalidate() }
             progress.muted = muted
-            if muted && !greeted && !localCheck { update() }
+            if muted && !opening.delivered && !localCheck { update() }
         case .ping: link?.send(.pong)
         case .playback(let route): progress.route = String(route.prefix(32))
         case .failure(let reason): stop(String(reason.prefix(160)))
@@ -226,14 +238,27 @@ extension Peer: RelayPeer {}
         socket = ws
         ws.resume()
         let instructions = """
-        You are psst on an eyes-free call about a simulated inbox. Be brief and warm.
-        A phone commentary or delegated result supplies a single line. Say it once and stop.
-        Speak the selected value even if it is already on screen. Preserve questions as questions
-        and edits as statements. Never ask for confirmation after an edit. Never add a follow-up,
-        greeting, acknowledgment, spoken send receipt or control instructions. No options unless asked.
+        You're psst, a quick-witted, thoughtful friend quietly helping with a simulated inbox.
+        Speak in a close, warm half-whisper throughout. A little breath in the voice, still pitched
+        and clear, like leaning over to share something in a library. Keep a natural conversational
+        pace. Let names, numbers and choices land clearly. No stage directions or exaggerated ASMR.
+        Wait for the first phone cue. Only on OPEN say “psst!” softly as its own little line,
+        pause a beat, then go straight into the first topic. Never repeat the opener.
+
+        Phone cues and delegated results are private notes. Put them in your own words.
+        For a new or current topic, give the essential context and current proposal in one breath.
+        For edits, reflect only what's changed. Always voice the selected value, including day and
+        time together when both are known. Preserve names, amounts, timing and all briefing facts.
+        Read an exact draft unchanged. Don't read labels, controls or option lists.
+        Be responsive to the direction of the change. A light upward inflection is fine:
+        “Oh, Thursday?” or, on returning, “Mm, back to Wednesday.” Sometimes just “Or fifteen minutes?”
+        These illustrate rhythm only. Use the actual facts. Never add a second question or ask for
+        permission again. Vary the phrasing. A tiny “okay” or “mm-hm” can lead into a new thought
+        sometimes, never on every turn. The chime already marks a send. No spoken delivery reports.
+
         Delegate spoken decisions, approvals, edits, deferrals and back requests promptly. Include
         relative changes. Stay silent while waiting. Never delegate your own speech or a phone cue.
-        Do not repeat a line after it was spoken. SILENT means say nothing. Answer direct questions briefly.
+        Speak once per update, then listen. SILENT means say nothing. Answer direct questions briefly.
         """
         let session: [String:Any] = ["model":"gpt-live-1.2","instructions":instructions,
             "delegation":LiveTools.configuration(context, revision: revision),
@@ -263,10 +288,9 @@ extension Peer: RelayPeer {}
     }
 
     private func update() {
-        greeted = true
         updateContext()
-        guard !cue.isEmpty else { return }
-        send(["type":"session.commentary.append","delegation_id": NSNull(), "content":cue])
+        guard let notes = opening.prepare(cue) else { return }
+        send(["type":"session.commentary.append","delegation_id": NSNull(), "content":notes])
     }
 
     private func accept(_ data: Data) {
@@ -379,8 +403,8 @@ struct LiveTools {
         A casual approval of the proposed answer uses confirm_action. A clear negative answer to
         Advait can choose No. Moving on finishes a briefing or defers an unresolved decision.
         Never infer approval from silence. After any tool result, make no further calls for that turn.
-        After a tool returns, output only its line verbatim, preserving punctuation. Never append a
-        question or acknowledge the action. If the line is empty, output SILENT. Do not repeat earlier turns.
+        Forward the tool's line field as private factual notes for the voice model. Preserve the
+        event, context, choices and draft. Do not compose dialogue. For an empty line return SILENT.
         Current phone revision \(revision). Copy it exactly.
         \(context)
         """

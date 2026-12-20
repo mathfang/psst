@@ -16,6 +16,8 @@ import Foundation
     private(set) var sentReply = false
     private var transition: String?
     private var transitions = 0
+    private var visited = Set<[Int]>()
+    private var revisiting = false
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var progress: Progress
@@ -93,6 +95,7 @@ import Foundation
         } else {
             phase = .finished
         }
+        visited.removeAll()
         changed(sent: sent)
         if advanced && !progress.pending.isEmpty {
             transition = progress.pending.count == 1 ? "Finally," : ["Next,", "Also,", "By the way,", "And"][transitions % 4]
@@ -103,6 +106,11 @@ import Foundation
     private func changed(sent: Bool = false) {
         transition = nil
         sentReply = sent
+        revisiting = false
+        if phase == .asking, let draft {
+            // A day and a complete day/time are distinct proposals.
+            revisiting = !visited.insert(Array(draft.choices.prefix(draft.field + 1))).inserted
+        }
         revision += 1
         defaults.set(try? JSONEncoder().encode(progress), forKey: storage)
     }
@@ -183,39 +191,37 @@ import Foundation
         ask(advanced: true)
     }
 
-    /// Only this line is meant to be spoken. Option lists stay in actionContext.
+    /// Live receives the conversational situation and facts, not a script.
     func liveCue(opening: Bool = false) -> String {
         guard let n = current, let d = draft else { return "" }
         let values = d.values(n)
-        let full = opening || transition != nil
-        let line: String
+        let topic: String
+        let choice: String
         switch n.id {
         case .schedule:
-            let day = values[0]
-            if d.field == 0 {
-                line = full ? "Olenka can't do Tuesday. How about \(day)?" : "\(day) might work better."
-            } else {
-                line = full ? "For Olenka, \(day) \(values[1])?" : "\(day) \(values[1]), then."
-            }
+            topic = "Olenka can't make Tuesday afternoon. Find another time."
+            choice = values.prefix(d.field + 1).joined(separator: " ")
         case .decision:
-            let choice = ["Say no?", "Say yes?", "Decide later?"][d.index]
-            line = full ? "Advait wants to call at seven. \(choice)" :
-                ["No to seven.", "Yes to seven.", "Decide later."][d.index]
+            topic = "Advait wants to call at seven."
+            choice = ["No to seven", "Yes to seven", "Decide later"][d.index]
         case .snooze:
-            let delay = values[0].replacingOccurrences(of: " min", with: " minutes")
-            line = full ? "Your ride arrives in 25 minutes. Remind you in \(delay)?" : "In \(delay), then."
+            topic = "Ride arrives in 25 minutes. Choose the reminder delay."
+            choice = values[0].replacingOccurrences(of: " min", with: " minutes")
         case .briefing:
-            line = "\(values[0]). \(n.details[d.index])"
+            topic = "Design crit moved."
+            choice = "\(values[0]). \(n.details[d.index])"
         case .tone:
-            let context = full ? "Maya wants a portfolio review tonight. " : ""
-            line = context + "\(values[0]) reply. “\(n.details[d.index])”"
+            topic = "Maya wants a portfolio review tonight."
+            choice = "\(values[0]) tone. Exact draft “\(n.details[d.index])”"
         case .priority:
-            line = full ? "Studio chat during dinner. \(values[0])?" :
-                ["Nothing gets through.", "Just mentions.", "Everything gets through."][d.index]
+            topic = "Studio chat during dinner."
+            choice = "\(values[0]). \(n.details[d.index])"
         }
-        guard !opening, let transition else { return line }
-        let properName = n.id == .decision || n.id == .tone || n.id == .schedule || n.id == .priority
-        return transition + " " + (properName ? line : String(line.prefix(1)).lowercased() + String(line.dropFirst()))
+        let event: String
+        if opening { event = "Current topic" }
+        else if let transition { event = "New topic. Optional bridge “\(transition)”" }
+        else { event = revisiting ? "Returning to earlier choice" : "Changed choice" }
+        return "\(event)\nContext: \(topic)\nSelected: \(choice)"
     }
 
     func voicePrompt(opening: Bool = false) -> VoicePrompt {
