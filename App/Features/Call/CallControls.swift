@@ -14,17 +14,19 @@ struct CallControls: View {
                 QueueIndicator(items: session.marks(inCall: true), glyphSize: 22)
                 Spacer(minLength: 6)
                 RoundControl(systemImage: "checkmark", label: confirmLabel, diameter: diameter,
-                             fill: session.isBusy ? Palette.control : Palette.color(for: notice.accent)) {
+                             fill: Palette.color(for: notice.accent)) {
                     session.apply(.confirm)
                 }
-                .accessibilityHint(draft.review == nil && notice.needsReview ? "Review before sending" : "")
             }
-        }.disabled(session.isBusy)
+        }
     }
 
     private var confirmLabel: String {
         let value = draft.options(notice)[draft.index]
-        if draft.review != nil { return value == "Send" ? "Simulate send" : value }
+        if notice.id == .decision && draft.index == 2 { return "Save for later" }
+        if notice.isReply && draft.field == notice.fields.count - 1 {
+            return "Simulate sending " + draft.detail(notice).spoken
+        }
         if notice.id == .briefing { return "Finish briefing" }
         return "Confirm \(value)"
     }

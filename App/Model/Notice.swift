@@ -23,21 +23,26 @@ struct Notice: Identifiable, Hashable {
         }
     }
 
-    var needsReview: Bool { [.schedule, .decision, .tone].contains(id) }
-    static let review = Field(["Edit", "Send", "Later"], start: 1)
+    var isReply: Bool { [.schedule, .decision, .tone].contains(id) }
+    var acknowledgment: String {
+        switch id {
+        case .schedule, .decision, .tone: return "OK, sent."
+        case .snooze: return "Reminder set."
+        case .briefing: return "Got it."
+        case .priority: return "All set."
+        }
+    }
 }
 
 struct Draft: Codable, Equatable {
     var field = 0
     var choices: [Int]
-    var review: Int?
 
     init(_ notice: Notice) { choices = notice.fields.map(\.initial) }
 
     func valid(for notice: Notice) -> Bool {
         notice.fields.indices.contains(field) && choices.count == notice.fields.count &&
-        zip(notice.fields, choices).allSatisfy { $0.options.indices.contains($1) } &&
-        (review.map { Notice.review.options.indices.contains($0) && notice.needsReview } ?? true)
+        zip(notice.fields, choices).allSatisfy { $0.options.indices.contains($1) }
     }
 
     func values(_ notice: Notice) -> [String] {
@@ -45,9 +50,9 @@ struct Draft: Codable, Equatable {
     }
 
     func options(_ notice: Notice) -> [String] {
-        review == nil ? notice.fields[field].options : Notice.review.options
+        notice.fields[field].options
     }
-    var index: Int { review ?? choices[field] }
+    var index: Int { choices[field] }
 
     func detail(_ notice: Notice) -> String {
         let value = values(notice)
@@ -62,26 +67,14 @@ struct Draft: Codable, Equatable {
     }
 
     mutating func select(_ newIndex: Int) {
-        if review != nil { review = newIndex } else { choices[field] = newIndex }
+        choices[field] = newIndex
     }
 
     enum Result { case changed, finish, deferItem }
     mutating func confirm(_ notice: Notice) -> Result {
-        if let action = review {
-            if action == 0 {
-                review = nil
-                field = 0
-                return .changed
-            }
-            return action == 2 ? .deferItem : .finish
-        }
         if notice.id == .decision && index == 2 { return .deferItem }
         if field + 1 < notice.fields.count {
             field += 1
-            return .changed
-        }
-        if notice.needsReview {
-            review = Notice.review.initial
             return .changed
         }
         return .finish

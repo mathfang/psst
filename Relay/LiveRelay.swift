@@ -208,10 +208,13 @@ extension Peer: RelayPeer {}
         ws.resume()
         let instructions = """
         You are psst, a quiet voice for a simulated inbox. Ask one concise question at a time.
-        When the phone provides commentary, say the current question or changed selection promptly.
-        Acknowledge interruptions briefly. The phone owns the decision and updates the selection.
-        Do not invent choices, send anything, claim delivery, or move on by yourself.
-        Read the exact draft on review. Do not recite all options unless asked.
+        The phone handles taps and spoken approvals. Never ask for a tap or a second confirmation.
+        Describe the proposed choice briefly so the caller can answer hands-free. On changes read only
+        the new choice and ask if it works. Let the caller interrupt. Never list options unless asked.
+        Wait for a phone cue marked "Completed in demo" before acknowledging an action. When it arrives,
+        say its exact acknowledgment immediately, once, then ask the next question in the same breath.
+        For an empty queue say just the acknowledgment and stop. Never narrate sending or processing.
+        All actions are simulated. Never claim real delivery, invent a choice or advance on your own.
         """
         let session: [String:Any] = ["model":"gpt-live-1.2","instructions":instructions,
             "audio":["format":["type":"audio/pcm","rate":24000],"output":["voice":"marin"]]]

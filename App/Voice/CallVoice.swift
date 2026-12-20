@@ -66,7 +66,7 @@ import Combine
         let id = attempt
         let peer = Peer(name: "psst iPhone", code: code)
         link = peer
-        peer.connected = { [weak self] in self?.update() }
+        peer.connected = { [weak self] in self?.update(pairing: true) }
         peer.failed = { [weak self] message in
             if self?.attempt == id { self?.lostLink(message) }
         }
@@ -83,6 +83,7 @@ import Combine
     }
 
     private func lostLink(_ reason: String) {
+        if session?.phase == .finished { stop(); return }
         guard mode == .live || mode == .muted else { fail(reason); return }
         wasMuted = mode == .muted
         reconnecting = true
@@ -101,12 +102,29 @@ import Combine
         }
     }
 
-    func update() {
-        guard let session, let link else { return }
+    func update(pairing: Bool = false) {
+        guard let session else { return }
+        if session.phase == .idle { stop(); return }
+        let connected = mode == .live || mode == .muted
+        if session.phase == .finished && (!connected || session.acknowledgment == nil) {
+            stop()
+            return
+        }
+        guard let link else { return }
         discardSpeech()
         audio?.flush()
-        if session.phase == .idle || session.phase == .finished { stop(); return }
-        link.send(.prompt(session.cue, session.revision))
+        if session.phase == .finished {
+            // Allow the final spoken receipt to play without forwarding more mic data.
+            monitor?.cancel()
+            mode = .muted
+            link.send(.muted(true))
+            let id = attempt
+            timeout = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled && self?.attempt == id { self?.stop() }
+            }
+        }
+        link.send(.prompt(session.liveCue(includeReceipt: connected && !pairing), session.revision))
     }
 
     private func startAudio() {
@@ -186,8 +204,10 @@ import Combine
             pendingSpeech?.cancel()
             fragment += part
             let words = fragment
+            // Leave room for a trailing correction before treating a partial yes as ✓.
+            let delay = session?.wouldConfirm(words) == true ? 700 : 480
             pendingSpeech = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(480))
+                try? await Task.sleep(for: .milliseconds(delay))
                 guard !Task.isCancelled, let self else { return }
                 self.fragment = ""
                 self.session?.hear(words, at: version)

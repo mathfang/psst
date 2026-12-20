@@ -13,7 +13,7 @@ import SwiftUI
                 Palette.backdrop.ignoresSafeArea()
                 switch session.phase {
                 case .idle: HomeView(session: session, activity: activity)
-                case .asking, .performing: CallView(session: session, voice: voice)
+                case .asking: CallView(session: session, voice: voice)
                 case .finished: ReceiptsView(session: session)
                 }
             }

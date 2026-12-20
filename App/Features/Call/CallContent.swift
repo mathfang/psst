@@ -3,7 +3,6 @@ import SwiftUI
 struct CallContent: View {
     let notice: Notice
     let draft: Draft
-    let busy: Bool
     @Environment(\.accessibilityReduceMotion) private var reduced
     @ScaledMetric(relativeTo: .largeTitle) private var optionSize: CGFloat = 42
     private var accent: Color { Palette.color(for: notice.accent) }
@@ -11,17 +10,10 @@ struct CallContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
-            if busy {
-                prompt(notice.needsReview ? "Simulating…\n\(draft.detail(notice))" : draft.detail(notice))
-            } else if draft.review != nil {
-                prompt(draft.detail(notice))
-                chip(value)
-            } else {
-                prompt(question).opacity(draft.field > 0 ? 0.65 : 1)
-                options
-            }
+            prompt(question).opacity(draft.field > 0 ? 0.65 : 1)
+            options
         }
-        .padding(.top, draft.field > 0 && draft.review == nil ? 4 : 30)
+        .padding(.top, draft.field > 0 ? 4 : 30)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(reduced ? nil : .easeOut(duration: 0.16), value: draft.field)
         .accessibilityElement(children: .combine)

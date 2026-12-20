@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 @MainActor final class CallSession: ObservableObject {
-    enum Phase { case idle, asking, performing, finished }
+    enum Phase { case idle, asking, finished }
     struct Progress: Codable {
         var pending: [Scenario]
         var parked: [Scenario] = []
@@ -13,8 +13,7 @@ import Foundation
     private let catalog: [Notice]
     private let defaults: UserDefaults
     private let storage = "psst.demo.progress.v1"
-    private let performer = SimulatedPerformer()
-    private var pendingTask: Task<Void, Never>?
+    private(set) var acknowledgment: String?
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var progress: Progress
@@ -44,8 +43,7 @@ import Foundation
     }
     var current: Notice? { queue.first }
     var draft: Draft? { progress.draft }
-    var isBusy: Bool { phase == .performing }
-    var canBack: Bool { draft?.review != nil || (draft?.field ?? 0) > 0 }
+    var canBack: Bool { (draft?.field ?? 0) > 0 }
     var urgent: Bool { queue.contains(where: \.urgent) }
 
     func marks(inCall: Bool) -> [QueueItem] {
@@ -71,8 +69,6 @@ import Foundation
     }
 
     func pause() {
-        pendingTask?.cancel()
-        pendingTask = nil
         phase = .idle
         changed()
     }
@@ -87,19 +83,25 @@ import Foundation
         changed()
     }
 
-    private func ask() {
+    private func ask(after receipt: String? = nil) {
         if let notice = current {
             if draft == nil { progress.draft = Draft(notice) }
             phase = .asking
         } else {
             phase = .finished
         }
-        changed()
+        changed(receipt)
     }
 
-    private func changed() {
+    private func changed(_ receipt: String? = nil) {
+        acknowledgment = receipt
         revision += 1
         defaults.set(try? JSONEncoder().encode(progress), forKey: storage)
+    }
+
+    func wouldConfirm(_ phrase: String) -> Bool {
+        guard let notice = current, let draft else { return false }
+        return SpokenChoice.parse(phrase, notice: notice, draft: draft) == .confirm
     }
 
     func hear(_ phrase: String, at version: Int) {
@@ -117,38 +119,29 @@ import Foundation
             next.select(index)
         case .schedule(let day, let period):
             guard notice.id == .schedule else { return }
-            next.review = nil
             if let day { next.choices[0] = day }
             if let period { next.choices[1] = period }
             next.field = 1
         case .select(let field, let index):
-            next.review = nil
             next.field = field
             next.select(index)
         case .back:
             guard canBack else { boundary += 1; return }
-            if next.review != nil { next.review = nil } else { next.field -= 1 }
+            next.field -= 1
         case .later:
             park()
             return
         case .confirm:
-            confirmation += 1
             switch next.confirm(notice) {
-            case .changed: break
+            case .changed: confirmation += 1
             case .deferItem: park(); return
             case .finish:
-                phase = .performing
-                changed()
-                let summary = next.detail(notice).spoken
-                pendingTask = Task { [weak self, performer] in
-                    do { try await performer.perform() } catch { return }
-                    guard let self, !Task.isCancelled else { return }
-                    self.progress.receipts.append(summary)
-                    self.progress.pending.removeFirst()
-                    self.progress.draft = nil
-                    self.completion += 1
-                    self.ask()
-                }
+                // The fictional action and next prompt form a single revision.
+                progress.receipts.append(next.detail(notice).spoken)
+                progress.pending.removeFirst()
+                progress.draft = nil
+                completion += 1
+                ask(after: notice.acknowledgment)
                 return
             }
         }
@@ -165,13 +158,23 @@ import Foundation
     }
 
     var cue: String {
-        guard let n = current, let d = draft else { return "All done." }
-        if isBusy { return "Demo complete. Nothing sent." }
+        guard let n = current, let d = draft else { return "End of queue. No more questions." }
         let options = d.options(n)
+        let value = options[d.index]
         let detail = n.details.isEmpty ? "" : n.details[d.choices[0]]
-        let context = d.review != nil ? d.detail(n) : n.prompt
-        let locked = d.review == nil ? d.values(n).prefix(d.field).joined(separator: " ") : ""
-        return "\(context.spoken) \(locked) \(options[d.index]). \(d.review == nil ? detail : "") Options: \(options.joined(separator: ", "))."
+        if n.id == .decision {
+            return "Advait wants to call at 7. Ask whether to " +
+                ["reply no.", "reply yes.", "decide later."][d.index]
+        }
+        if n.id == .schedule && d.field == 1 {
+            return "Proposed reply to Olenka: \(d.detail(n).spoken). Ask if that works."
+        }
+        return "\(n.prompt.spoken) Current choice: \(value). \(detail) Options: \(options.joined(separator: ", "))."
+    }
+
+    func liveCue(includeReceipt: Bool) -> String {
+        guard includeReceipt, let acknowledgment else { return cue }
+        return "Completed in demo. Say exactly “\(acknowledgment)” first. Then: \(cue)"
     }
 }
 

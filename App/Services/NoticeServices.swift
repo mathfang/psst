@@ -26,8 +26,3 @@ struct SampleNoticeProvider: NoticeProvider {
                details: ["Keep it all for later.", "Only if someone tags me.", "Let every message through."])
     ]
 }
-
-/// Only a timing simulation. No recipient, account or outbound API is available here.
-struct SimulatedPerformer {
-    func perform() async throws { try await Task.sleep(for: .milliseconds(950)) }
-}

@@ -17,7 +17,7 @@ struct CallView: View {
                 if let notice = session.current, let draft = session.draft {
                     ScrollViewReader { reader in
                         ScrollView {
-                            CallContent(notice: notice, draft: draft, busy: session.isBusy)
+                            CallContent(notice: notice, draft: draft)
                                 .frame(maxWidth: .infinity, alignment: .leading).id("question")
                         }
                         .scrollBounceBehavior(.basedOnSize)

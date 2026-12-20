@@ -8,7 +8,7 @@ Native iPhone demo for a short, interruptible call about six decisions. The demo
 
 1. Open Psst.xcodeproj in Xcode. Choose the Psst scheme and your iPhone running iOS 17.6 or later. Select the same development team for Psst and PsstWidgets under Signing & Capabilities. If the bundle identifiers are taken, change both, preserving the app prefix on the widget.
 2. Run the app. Tap the phone to begin, or tap the Live Activity on the Lock Screen. The home ellipsis restarts the demo or starts at a selected scenario. Up to three marks show the next items. VoiceOver announces the full queue count. The current one is on the right.
-3. Try + for Wednesday, ✓ to lock the day, + for evening and ✓ for review. On review, − selects Edit and + selects Later. Press ✓ on Send to simulate the reply. No accounts are needed for touch.
+3. Try + for Wednesday, ✓ to lock the day, + for evening and ✓ to simulate the reply and move directly to the next question. No accounts are needed for touch.
 4. Tap Demo for Back or Save for later. Hang up to preserve the draft. Deferred items return on the next call after the active queue is finished. The final screen lists simulated outcomes.
 
 ## Optional GPT-Live voice
@@ -16,7 +16,7 @@ Native iPhone demo for a short, interruptible call about six decisions. The demo
 1. Use the local Relay/build/PsstRelay.app on macOS 14 or newer. Rebuild with `Relay/build.sh` from this folder or run the PsstRelay Xcode scheme. Use one instance at a time.
 2. On the Mac enter your OpenAI project key in the secure field and click Pair iPhone. Keep the relay open. Use a trusted local network with both devices nearby. Allow local network access on both devices.
 3. Start a call on iPhone. Tap the crossed-out mic, enter the eight-digit code within three minutes and tap Start live voice. Allow microphone access. Use headphones or the phone earpiece. API charges apply when the relay opens a Live session.
-4. Say “Actually, Wednesday.” Wait for Wednesday and afternoon to appear. Tap + to select evening. Say “confirm” to review, then “send it” for a simulated send. Tap the mic again to mute outgoing audio while listening. End the call or choose Demo → Disconnect voice to stop. Pair again for another call.
+4. Say “Actually, Wednesday.” Wait for Wednesday and afternoon to appear. Tap + to select evening. Say “sounds good” to simulate the reply. Live gets one cue to say “OK, sent” and ask the next question. Acknowledgments are simulated. Tap the mic again to mute outgoing audio while listening. End the call or choose Demo → Disconnect voice to stop. Pair again for another call.
 
 For a free sound check, choose **Check audio locally** on the Mac instead of entering a key. Pair as above with headphones on. Speak and listen for your voice to echo back for up to 30 seconds. Disconnect and pair again with your key to talk to the agent. During a call, tap **Earpiece** to switch to speaker. Keep the phone app in the foreground.
 
@@ -29,13 +29,13 @@ The phone and Mac use an encrypted Multipeer Connectivity session. The key stays
 | Scenario | Try saying | Expected change |
 |---|---|---|
 | Schedule | Actually, Wednesday | Lock Wednesday and show afternoon |
-| Decision | No | Preview a decline without sending |
+| Decision | No | Select a decline, then say “send it” to confirm |
 | Snooze | Fifteen minutes | Move the indicator one step from ten |
 | Briefing | More details | Reveal the room and what to bring |
 | Tone | Warmer | Preview the warm reply |
 | Priority | Everything | Allow all Studio chat messages in the simulation |
 
-Voice control recognizes a bounded set of phrases and option names. Try “next”, “previous”, “back”, “later” and “confirm”. The keyboard equivalents for −, + and ✓ are left arrow, right arrow and Return. AirPods are an audio route only. No media command authorizes an action.
+During a call, “yes”, “that works”, “go ahead” and “sounds good” act like ✓ on the current choice. “Send it” works on a complete reply. A correction changes the selection without confirming. Recognition uses whole phrases and a short pause, so a long pause before a correction can count as approval. Try “next”, “previous”, “back”, “later” and “confirm”. The keyboard equivalents for −, + and ✓ are left arrow, right arrow and Return. AirPods are an audio route only. No media command authorizes an action.
 
 ## Code map
 
