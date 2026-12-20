@@ -1,5 +1,7 @@
 # psst
 
+Read [the product brief](PRODUCT.md) for the interaction experiment and design principles.
+
 Native iPhone demo for a short, interruptible call about six decisions. The demo uses fictional prompts. Every send, scheduling change, reminder and priority update is simulated. Outlook and the local source probes are independent of this build.
 
 ![SwiftUI component previews rendered on macOS](Design/Checkpoint01.png)
