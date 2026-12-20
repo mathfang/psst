@@ -1,50 +1,33 @@
 import Foundation
 
-/// Where notices come from. Swap the sample for mail, messages and calendar.
 protocol NoticeProvider: Sendable {
-    func pendingNotices() async -> [Notice]
+    var notices: [Notice] { get }
 }
 
-/// Carries out an answer: sends the email, texts the yes.
-protocol ActionPerformer: Sendable {
-    func perform(_ summary: String, for notice: Notice) async
-}
-
-/// The two notices from the Figma file.
 struct SampleNoticeProvider: NoticeProvider {
-    func pendingNotices() async -> [Notice] {
-        [
-            Notice(
-                id: "olenka",
-                prompt: "[Olenka] can’t make it to Tuesday afternoon. When do you want to reschedule?",
-                accent: .reply,
-                isUrgent: true,
-                question: .pick(
-                    slots: [["Monday", "Wednesday", "Thursday", "Friday"], ["afternoon", "morning", "evening"]],
-                    confirmation: "Sending email to meet [Olenka {0} {1}]."
-                )
-            ),
-            Notice(
-                id: "advait",
-                prompt: "Advait wants to call at [7, say yes?]",
-                accent: .decision,
-                isUrgent: false,
-                question: .yesNo(yes: "[Saying yes] through a text.", no: "[Saying no] through a text.")
-            ),
-            Notice(
-                id: "newsletter",
-                prompt: "A [new issue] of your reading list came in. Save it for the weekend?",
-                accent: .decision,
-                isUrgent: false,
-                question: .yesNo(yes: "[Saving it] for Saturday.", no: "[Archiving it].")
-            ),
-        ]
-    }
+    let notices: [Notice] = [
+        Notice(id: .schedule, prompt: "[Olenka] can’t make it to Tuesday afternoon. When do you want to reschedule?",
+               accent: .reply, urgent: true,
+               fields: [.init(["Monday", "Wednesday", "Thursday", "Friday"]),
+                        .init(["morning", "afternoon", "evening"], start: 1)], details: []),
+        Notice(id: .decision, prompt: "Advait wants to call at [7, say yes?]",
+               accent: .decision, urgent: false, fields: [.init(["No", "Yes", "Later"], start: 1)], details: []),
+        Notice(id: .snooze, prompt: "Your ride arrives in [25 minutes]. Remind you in…",
+               accent: .reply, urgent: false, fields: [.init(["5 min", "10 min", "15 min", "20 min"], start: 1)], details: []),
+        Notice(id: .briefing, prompt: "[Design crit] moved. Here’s what changed.",
+               accent: .reply, urgent: false, fields: [.init(["Headline", "Summary", "Details"], start: 1)],
+               details: ["Crit starts at 4.", "Crit starts at 4, an hour later than planned.",
+                         "Crit moved from 3 to 4. Room 12. Bring your prototype."]),
+        Notice(id: .tone, prompt: "Maya asked if you can [review her portfolio] tonight.",
+               accent: .decision, urgent: false, fields: [.init(["Direct", "Casual", "Warm"], start: 1)],
+               details: ["I’ll take a look tonight.", "Sure, I’ll take a look tonight!", "I’d love to! I’ll look tonight."]),
+        Notice(id: .priority, prompt: "[Studio chat] is busy. What should get through during dinner?",
+               accent: .decision, urgent: false, fields: [.init(["Nothing", "Mentions", "Everything"], start: 1)],
+               details: ["Keep it all for later.", "Only if someone tags me.", "Let every message through."])
+    ]
 }
 
-/// Stands in for the real action while the UI is built.
-struct SimulatedPerformer: ActionPerformer {
-    func perform(_ summary: String, for notice: Notice) async {
-        try? await Task.sleep(for: .seconds(1.6))
-    }
+/// Only a timing simulation. No recipient, account or outbound API is available here.
+struct SimulatedPerformer {
+    func perform() async throws { try await Task.sleep(for: .milliseconds(950)) }
 }

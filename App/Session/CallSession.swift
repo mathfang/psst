@@ -1,149 +1,179 @@
+import Combine
 import Foundation
-import Observation
 
-/// The call: works through the queue one notice at a time with +, − and ✓.
-/// Pick questions: +/− step through options, ✓ locks one and moves to the next slot.
-/// Yes/no questions: ✓ yes, − no, + later (to the back of the queue).
-@MainActor @Observable
-final class CallSession {
-    enum Phase: Equatable {
-        case idle
-        case asking(Notice, Draft)
-        case performing(Notice, summary: String)
+@MainActor final class CallSession: ObservableObject {
+    enum Phase { case idle, asking, performing, finished }
+    struct Progress: Codable {
+        var pending: [Scenario]
+        var parked: [Scenario] = []
+        var draft: Draft?
+        var receipts: [String] = []
     }
 
-    struct Draft: Equatable {
-        /// Options locked so far, one per slot.
-        var picks: [Int] = []
-        /// The option shown for the current slot.
-        var cursor = 0
-    }
+    private let catalog: [Notice]
+    private let defaults: UserDefaults
+    private let storage = "psst.demo.progress.v1"
+    private let performer = SimulatedPerformer()
+    private var pendingTask: Task<Void, Never>?
 
-    struct PickProgress: Equatable {
-        let chosen: [String]
-        let current: String
-        var isUnderway: Bool { !chosen.isEmpty }
-    }
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var progress: Progress
+    @Published private(set) var revision = 0
+    @Published private(set) var selection = 0
+    @Published private(set) var confirmation = 0
+    @Published private(set) var boundary = 0
+    @Published private(set) var completion = 0
 
-    private(set) var queue: [Notice] = []
-    private(set) var phase: Phase = .idle
-
-    private let provider: any NoticeProvider
-    private let performer: any ActionPerformer
-
-    init(provider: any NoticeProvider, performer: any ActionPerformer) {
-        self.provider = provider
-        self.performer = performer
-    }
-
-    // MARK: Reading
-
-    var activeNotice: Notice? {
-        switch phase {
-        case .idle: return nil
-        case .asking(let notice, _), .performing(let notice, _): return notice
+    init(provider: NoticeProvider = SampleNoticeProvider(), defaults: UserDefaults = .standard) {
+        let items = provider.notices
+        catalog = items
+        self.defaults = defaults
+        var restored = Progress(pending: items.map(\.id))
+        if let data = defaults.data(forKey: storage),
+           let saved = try? JSONDecoder().decode(Progress.self, from: data),
+           Set(saved.pending + saved.parked).isSubset(of: Set(items.map(\.id))) {
+            restored = saved
+            if let first = items.first(where: { $0.id == saved.pending.first }),
+               saved.draft?.valid(for: first) != true { restored.draft = nil }
         }
+        progress = restored
     }
 
-    var isBusy: Bool {
-        if case .performing = phase { return true }
-        return false
+    var queue: [Notice] {
+        progress.pending.compactMap { id in catalog.first { $0.id == id } }
     }
+    var current: Notice? { queue.first }
+    var draft: Draft? { progress.draft }
+    var isBusy: Bool { phase == .performing }
+    var canBack: Bool { draft?.review != nil || (draft?.field ?? 0) > 0 }
+    var urgent: Bool { queue.contains(where: \.urgent) }
 
-    var pick: PickProgress? {
-        guard case .asking(let notice, let draft) = phase,
-              case .pick(let slots, _) = notice.question else { return nil }
-        let chosen = zip(slots, draft.picks).map { options, index in options[index] }
-        return PickProgress(chosen: chosen, current: slots[draft.picks.count][draft.cursor])
-    }
-
-    /// The queue as the call screen draws it: the active notice takes its accent.
-    var queueItems: [QueueItem] {
-        let activeID = activeNotice?.id
-        return marks { $0.id == activeID ? $0.accent : nil }
-    }
-
-    /// The queue as the Live Activity draws it: urgent notices take their accent.
-    var snapshot: PsstActivityAttributes.ContentState {
-        .init(queue: marks { $0.isUrgent ? $0.accent : nil }, isUrgent: queue.contains(where: \.isUrgent))
-    }
-
-    // MARK: Intents
-
-    func load() async {
-        queue = await provider.pendingNotices()
+    func marks(inCall: Bool) -> [QueueItem] {
+        let visible = Array(queue.prefix(3))
+        return visible.reversed().enumerated().map { offset, notice in
+            QueueItem(id: notice.id.rawValue, shape: .at(offset),
+                      accent: (inCall ? notice.id == current?.id : notice.urgent) ? notice.accent : nil)
+        }
     }
 
     func start() {
-        guard case .idle = phase else { return }
-        askNext()
-    }
-
-    func increment() {
-        guard case .asking(let notice, var draft) = phase else { return }
-        switch notice.question {
-        case .pick(let slots, _):
-            draft.cursor = (draft.cursor + 1) % slots[draft.picks.count].count
-            phase = .asking(notice, draft)
-        case .yesNo:
-            later(notice)
+        guard phase == .idle else { return }
+        if queue.isEmpty && !progress.parked.isEmpty {
+            progress.pending = progress.parked
+            progress.parked = []
         }
+        ask()
     }
 
-    func decrement() {
-        guard case .asking(let notice, var draft) = phase else { return }
-        switch notice.question {
-        case .pick(let slots, _):
-            let count = slots[draft.picks.count].count
-            draft.cursor = (draft.cursor - 1 + count) % count
-            phase = .asking(notice, draft)
-        case .yesNo(_, let no):
-            perform(notice, summary: no)
+    func pause() {
+        pendingTask?.cancel()
+        pendingTask = nil
+        phase = .idle
+        changed()
+    }
+
+    func reset(beginningWith first: Scenario? = nil) {
+        pause()
+        var ids = catalog.map(\.id)
+        if let first, let i = ids.firstIndex(of: first) {
+            ids = Array(ids[i...]) + Array(ids[..<i])
         }
+        progress = Progress(pending: ids)
+        changed()
     }
 
-    func confirm() {
-        guard case .asking(let notice, var draft) = phase else { return }
-        switch notice.question {
-        case .pick(let slots, let confirmation):
-            draft.picks.append(draft.cursor)
-            draft.cursor = 0
-            if draft.picks.count == slots.count {
-                let words = zip(slots, draft.picks).map { options, index in options[index] }
-                perform(notice, summary: Highlighted.fill(confirmation, with: words))
-            } else {
-                phase = .asking(notice, draft)
+    private func ask() {
+        if let notice = current {
+            if draft == nil { progress.draft = Draft(notice) }
+            phase = .asking
+        } else {
+            phase = .finished
+        }
+        changed()
+    }
+
+    private func changed() {
+        revision += 1
+        defaults.set(try? JSONEncoder().encode(progress), forKey: storage)
+    }
+
+    func hear(_ phrase: String, at version: Int) {
+        guard revision == version, let notice = current, let draft,
+              let intent = SpokenChoice.parse(phrase, notice: notice, draft: draft) else { return }
+        apply(intent)
+    }
+
+    func apply(_ intent: Intent) {
+        guard phase == .asking, let notice = current, var next = draft else { return }
+        switch intent {
+        case .step(let delta):
+            let index = next.index + delta
+            guard next.options(notice).indices.contains(index) else { boundary += 1; return }
+            next.select(index)
+        case .schedule(let day, let period):
+            guard notice.id == .schedule else { return }
+            next.review = nil
+            if let day { next.choices[0] = day }
+            if let period { next.choices[1] = period }
+            next.field = 1
+        case .select(let field, let index):
+            next.review = nil
+            next.field = field
+            next.select(index)
+        case .back:
+            guard canBack else { boundary += 1; return }
+            if next.review != nil { next.review = nil } else { next.field -= 1 }
+        case .later:
+            park()
+            return
+        case .confirm:
+            confirmation += 1
+            switch next.confirm(notice) {
+            case .changed: break
+            case .deferItem: park(); return
+            case .finish:
+                phase = .performing
+                changed()
+                let summary = next.detail(notice).spoken
+                pendingTask = Task { [weak self, performer] in
+                    do { try await performer.perform() } catch { return }
+                    guard let self, !Task.isCancelled else { return }
+                    self.progress.receipts.append(summary)
+                    self.progress.pending.removeFirst()
+                    self.progress.draft = nil
+                    self.completion += 1
+                    self.ask()
+                }
+                return
             }
-        case .yesNo(let yes, _):
-            perform(notice, summary: yes)
         }
+        if intent != .confirm { selection += 1 }
+        progress.draft = next
+        changed()
     }
 
-    // MARK: Flow
-
-    private func askNext() {
-        phase = queue.first.map { .asking($0, Draft()) } ?? .idle
+    private func park() {
+        let id = progress.pending.removeFirst()
+        progress.parked.append(id)
+        progress.draft = nil
+        ask()
     }
 
-    private func later(_ notice: Notice) {
-        guard queue.count > 1, let index = queue.firstIndex(of: notice) else { return }
-        queue.append(queue.remove(at: index))
-        askNext()
-    }
-
-    private func perform(_ notice: Notice, summary: String) {
-        phase = .performing(notice, summary: summary)
-        Task {
-            await performer.perform(summary, for: notice)
-            queue.removeAll { $0.id == notice.id }
-            askNext()
-        }
-    }
-
-    /// Marks in display order: the next notice sits at the right, as in the design.
-    private func marks(accent: (Notice) -> NoticeAccent?) -> [QueueItem] {
-        queue.reversed().enumerated().map { position, notice in
-            QueueItem(id: notice.id, shape: .at(position), accent: accent(notice))
-        }
+    var cue: String {
+        guard let n = current, let d = draft else { return "All done." }
+        if isBusy { return "Demo complete. Nothing sent." }
+        let options = d.options(n)
+        let detail = n.details.isEmpty ? "" : n.details[d.choices[0]]
+        let context = d.review != nil ? d.detail(n) : n.prompt
+        let locked = d.review == nil ? d.values(n).prefix(d.field).joined(separator: " ") : ""
+        return "\(context.spoken) \(locked) \(options[d.index]). \(d.review == nil ? detail : "") Options: \(options.joined(separator: ", "))."
     }
 }
+
+#if os(iOS)
+extension CallSession {
+    var snapshot: PsstActivityAttributes.ContentState {
+        .init(queue: marks(inCall: false), isUrgent: urgent)
+    }
+}
+#endif
