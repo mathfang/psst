@@ -116,7 +116,7 @@ import Combine
         lastCapture = Date()
         reportedRoute = nil
         do {
-            try engine.start { [weak self, weak engine] bytes in
+            try engine.start(fallback: restartCount > 0) { [weak self, weak engine] bytes in
                 DispatchQueue.main.async {
                     guard let self, let engine, self.audio === engine else { return }
                     self.lastCapture = Date()
@@ -124,7 +124,13 @@ import Combine
                 }
             }
             route = DuplexAudio.route
+            lastCapture = Date()
         } catch {
+            if restartCount == 0 {
+                restartCount = 1
+                startAudio()
+                return
+            }
             let e = error as NSError
             fail("iPhone audio failed to start (\(e.domain) \(e.code)). Check the input route.")
         }
@@ -144,7 +150,7 @@ import Combine
                 guard self.attempt == id else { return }
                 if self.audio?.isRunning != true || Date().timeIntervalSince(self.lastCapture) > 3 {
                     if self.restartCount >= 1 {
-                        self.fail("iPhone audio stopped producing samples. Check the microphone route.")
+                        self.fail("No microphone buffers on \(self.route) after both capture attempts. Try the built-in mic.")
                         return
                     }
                     self.restartCount += 1

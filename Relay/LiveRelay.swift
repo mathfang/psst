@@ -4,23 +4,37 @@ import SwiftUI
 /// alone doesn't prove that the phone captured or played a single sample.
 struct AudioProgress {
     var incoming = 0
-    var outgoing = 0
-    var heardInput = false
+    private(set) var outgoing = 0
+    private var lastSignal: Date?
+    private var firstReply: Date?
     var route: String?
     var muted = false
+    init(muted: Bool = false) { self.muted = muted }
 
-    mutating func input(_ bytes: Data) {
+    mutating func input(_ bytes: Data, now: Date = Date()) {
         incoming += bytes.count
-        if !heardInput {
-            heardInput = bytes.withUnsafeBytes { raw in
-                stride(from: 0, to: raw.count - 1, by: 2).contains {
-                    abs(Int(raw.loadUnaligned(fromByteOffset: $0, as: Int16.self))) > 100
-                }
+        let signal = bytes.withUnsafeBytes { raw in
+            stride(from: 0, to: raw.count - 1, by: 2).contains {
+                abs(Int(raw.loadUnaligned(fromByteOffset: $0, as: Int16.self))) > 100
             }
         }
+        if signal { lastSignal = now }
+    }
+
+    mutating func reply(_ count: Int, now: Date = Date()) {
+        if firstReply == nil { firstReply = now }
+        outgoing += count
+    }
+
+    // Leave turn-taking to GPT-Live. This only guards initial setup and playback.
+    func timedOut(start: Date, now: Date = Date()) -> Bool {
+        guard !verified else { return false }
+        if let firstReply { return now.timeIntervalSince(firstReply) > 30 }
+        return now.timeIntervalSince(lastSignal ?? start) > 30
     }
 
     var description: String {
+        let heardInput = lastSignal.map { Date().timeIntervalSince($0) < 2 } ?? false
         let mic = muted ? "muted" : incoming == 0 ? "waiting" : heardInput ? "signal" : "quiet"
         let reply = outgoing == 0 ? "waiting" : route ?? "awaiting playback"
         return "Mic \(mic) · Reply \(reply)"
@@ -129,7 +143,7 @@ extension Peer: RelayPeer {}
             progress.input(data)
             if localCheck {
                 // A local echo confirms both audio paths without an API key.
-                progress.outgoing += data.count
+                progress.reply(data.count)
                 link?.send(.pcm(data))
             } else {
                 send(["type":"session.input_audio.append", "audio":data.base64EncodedString()])
@@ -178,7 +192,7 @@ extension Peer: RelayPeer {}
         if progress.verified { status = localCheck ? "Local echo • no API" : "Live • audio flowing" }
         else if progress.outgoing > 0 { status = "Waiting for phone playback…" }
         else if progress.incoming > 0 { status = "Waiting for voice reply…" }
-        if !localCheck && !progress.verified && Date().timeIntervalSince(audioStart) > 30 {
+        if !localCheck && progress.timedOut(start: audioStart) {
             stop("No two-way audio. Try the local check.")
         }
     }
@@ -231,7 +245,7 @@ extension Peer: RelayPeer {}
         case "session.started": ready()
         case "session.output_audio.delta":
             if connected, let chunk = event["delta"] as? String, let audio = Data(base64Encoded: chunk), !audio.isEmpty {
-                progress.outgoing += audio.count
+                progress.reply(audio.count)
                 link?.send(.pcm(audio))
             }
         case "session.input_transcript.delta":

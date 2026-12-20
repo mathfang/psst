@@ -13,6 +13,19 @@ private final class Probe: RelayPeer {
 
 @main enum RelayChecks {
     @MainActor static func main() async throws {
+        let start = Date()
+        var progress = AudioProgress()
+        precondition(progress.timedOut(start: start, now: start.addingTimeInterval(31)))
+        for second in 0...65 {
+            let now = start.addingTimeInterval(Double(second))
+            progress.input(Data([0, 8]), now: now)
+            precondition(!progress.timedOut(start: start, now: now))
+        }
+        progress.reply(480, now: start.addingTimeInterval(66))
+        precondition(!progress.timedOut(start: start, now: start.addingTimeInterval(67)))
+        precondition(progress.timedOut(start: start, now: start.addingTimeInterval(97)))
+        progress.route = "Headphones"
+        precondition(!progress.timedOut(start: start, now: start.addingTimeInterval(98)))
         var probes = [Probe]()
         let relay = LiveRelay { _ in
             let peer = Probe()
@@ -31,6 +44,7 @@ private final class Probe: RelayPeer {
         guard case .pcm(let result) = peer.packets.last, result == samples else { fatalError("echo") }
         try await Task.sleep(for: .milliseconds(1250))
         precondition(relay.status.contains("Waiting for phone playback"))
+        peer.receive(.pcm(samples))
         peer.receive(.playback("Earpiece"))
         try await Task.sleep(for: .milliseconds(1250))
         precondition(relay.status.contains("Local echo") && relay.diagnostics.contains("Mic signal · Reply Earpiece"))

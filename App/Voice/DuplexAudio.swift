@@ -1,11 +1,44 @@
 import AVFoundation
 
+/// Keep the microphone on an actively rendered branch, with a separate
+/// silent downstream mixer so the local mic never plays into the speaker.
+final class CaptureGraph {
+    let capture = AVAudioMixerNode()
+    private let silent = AVAudioMixerNode()
+    let format = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
+
+    func attach(to engine: AVAudioEngine, input: AVAudioNode, source: AVAudioFormat) {
+        engine.attach(capture)
+        engine.attach(silent)
+        engine.connect(input, to: capture, format: source)
+        engine.connect(capture, to: silent, format: format)
+        engine.connect(silent, to: engine.mainMixerNode, format: format)
+        silent.outputVolume = 0
+    }
+
+    static func encode(_ buffer: AVAudioPCMBuffer) -> Data? {
+        guard buffer.frameLength > 0, buffer.format.sampleRate == 24000,
+              buffer.format.channelCount == 1, let samples = buffer.floatChannelData?[0] else { return nil }
+        var data = Data(count: Int(buffer.frameLength) * 2)
+        data.withUnsafeMutableBytes { raw in
+            let out = raw.bindMemory(to: Int16.self)
+            for i in out.indices {
+                let value = samples[i]
+                out[i] = value.isFinite ? Int16(max(-32768, min(32767, value * 32768))) : 0
+            }
+        }
+        return data
+    }
+}
+
+#if os(iOS)
 /// Device hardware runs at its negotiated rate. Live uses 24 kHz mono PCM16.
 final class DuplexAudio {
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
     private let output = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
-    private var tapping = false
+    private let graph = CaptureGraph()
+    private var tapped: AVAudioNode?
     var isRunning: Bool { engine.isRunning }
 
     static var route: String {
@@ -21,20 +54,38 @@ final class DuplexAudio {
         try AVAudioSession.sharedInstance().overrideOutputAudioPort(enabled ? .speaker : .none)
     }
 
-    func start(_ deliver: @escaping (Data) -> Void) throws {
+    func start(fallback: Bool, _ deliver: @escaping (Data) -> Void) throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP])
+        try session.setCategory(.playAndRecord, mode: fallback ? .default : .voiceChat, options: [.allowBluetoothHFP])
         try session.setActive(true)
         let input = engine.inputNode
-        try input.setVoiceProcessingEnabled(true)
+        if !fallback { try input.setVoiceProcessingEnabled(true) }
         let source = input.outputFormat(forBus: 0)
-        guard source.sampleRate > 0, source.channelCount > 0,
-              let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24_000, channels: 1, interleaved: false),
+        guard source.sampleRate > 0, source.channelCount > 0 else { throw AudioFailure.format }
+        engine.attach(player)
+        engine.connect(player, to: engine.mainMixerNode, format: output)
+        if fallback {
+            // A different route for devices that stall with voice processing enabled.
+            try tapDirect(input, source: source, deliver)
+            tapped = input
+        } else {
+            graph.attach(to: engine, input: input, source: source)
+            graph.capture.installTap(onBus: 0, bufferSize: 480, format: graph.format) { buffer, _ in
+                if let bytes = CaptureGraph.encode(buffer) { deliver(bytes) }
+            }
+            tapped = graph.capture
+        }
+        engine.prepare()
+        try engine.start()
+        player.play()
+    }
+
+    private func tapDirect(_ input: AVAudioInputNode, source: AVAudioFormat,
+                           _ deliver: @escaping (Data) -> Void) throws {
+        guard let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24_000, channels: 1, interleaved: false),
               let converter = AVAudioConverter(from: source, to: target) else { throw AudioFailure.format }
         // Voice processing can expose extra reference channels. Use the mic channel.
         if source.channelCount > 1 { converter.channelMap = [0] }
-        engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: output)
         input.installTap(onBus: 0, bufferSize: 1024, format: source) { buffer, _ in
             let size = ceil(Double(buffer.frameLength) * target.sampleRate / source.sampleRate)
             guard let pcm = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: AVAudioFrameCount(size) + 32) else { return }
@@ -49,10 +100,6 @@ final class DuplexAudio {
                 deliver(Data(bytes: samples, count: Int(pcm.frameLength) * 2))
             }
         }
-        tapping = true
-        engine.prepare()
-        try engine.start()
-        player.play()
     }
 
     func play(_ data: Data, played: @escaping () -> Void) {
@@ -72,7 +119,8 @@ final class DuplexAudio {
     func flush() { player.stop() }
 
     func stop() {
-        if tapping { engine.inputNode.removeTap(onBus: 0); tapping = false }
+        tapped?.removeTap(onBus: 0)
+        tapped = nil
         if player.engine != nil { player.stop() }
         engine.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -80,3 +128,4 @@ final class DuplexAudio {
 
     enum AudioFailure: Error { case format }
 }
+#endif

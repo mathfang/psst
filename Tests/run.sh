@@ -7,3 +7,5 @@ swiftc -module-cache-path "$TMPDIR/psstModules" App/Session/*.swift App/Model/No
 "$build/checks"
 swiftc -module-cache-path "$TMPDIR/psstModules" VoiceLink/Peer.swift Relay/LiveRelay.swift Tests/RelayChecks.swift -o "$build/relay-checks"
 "$build/relay-checks"
+swiftc -module-cache-path "$TMPDIR/psstModules" App/Voice/DuplexAudio.swift Tests/DuplexChecks.swift -o "$build/duplex-checks"
+"$build/duplex-checks"

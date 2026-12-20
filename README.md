@@ -20,7 +20,7 @@ Native iPhone demo for a short, interruptible call about six decisions. The demo
 
 For a free sound check, choose **Check audio locally** on the Mac instead of entering a key. Pair as above with headphones on. Speak and listen for your voice to echo back for up to 30 seconds. Disconnect and pair again with your key to talk to the agent. During a call, tap **Earpiece** to switch to speaker. Keep the phone app in the foreground.
 
-The relay reports mic signal, reply bytes and playback confirmed by iOS. Confirmation tells you which route played a buffer, but cannot verify listening volume. A dropped phone link gets a 15-second recovery window. An initial Live connection without two-way audio closes after 30 seconds.
+The relay reports mic signal, reply bytes and playback confirmed by iOS. Confirmation tells you which route played a buffer, but cannot verify listening volume. A dropped phone link gets a 15-second recovery window. While waiting for the first reply, the 30-second setup timeout restarts with each mic signal. The first reply starts a separate 30-second playback check. GPT-Live controls turn-taking while microphone input continues during replies.
 
 The phone and Mac use an encrypted Multipeer Connectivity session. The key stays in the relay process. Demo prompts and microphone audio go to OpenAI during Live calls. Muting stops forwarding microphone samples while the audio engine stays active. The relay disconnects after ten minutes. Backgrounding the app stops voice. Touch stays available if pairing fails. The browser probe from checkpoint 00 is a separate transport and does not need to run.
 
