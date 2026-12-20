@@ -15,21 +15,21 @@ import Foundation
         s.start()
         s.apply(.step(-1))
         precondition(s.boundary == 1)
-        precondition(s.liveCue(opening: true).contains("Selected: Monday"))
+        precondition(s.liveCue(opening: true).contains("How about Monday?"))
         let old = VoiceAction(tool: .confirm, revision: s.revision, values: [])
         s.apply(.step(1))
-        precondition(s.liveCue().contains("Selected: Wednesday"))
+        precondition(s.liveCue().contains("Wednesday"))
         precondition(s.execute(old) == .stale)
         s.apply(.step(1))
-        precondition(s.liveCue().hasPrefix("Changed choice") && s.liveCue().hasSuffix("Thursday"))
+        precondition(s.liveCue().contains("Thursday") && !s.liveCue().contains("back to"))
         s.apply(.step(-1))
-        precondition(s.liveCue().hasPrefix("Returning to earlier choice") && s.liveCue().hasSuffix("Wednesday"))
-        precondition(!s.liveCue(opening: true).contains("Returning"))
+        precondition(s.liveCue().contains("back to Wednesday"))
+        precondition(s.liveCue(opening: true).contains("How about Wednesday?"))
         precondition(voice(.finish, ["Wednesday"]) == .invalid)
         precondition(voice(.confirm) == .updated)
         precondition(s.draft?.field == 1 && !s.sentReply)
-        precondition(s.liveCue().contains("Selected: Wednesday afternoon"))
-        precondition(s.liveCue().hasPrefix("Changed choice"))
+        precondition(s.liveCue().contains("Wednesday afternoon"))
+        precondition(!s.liveCue().contains("back to"))
         s.apply(.step(1))
         precondition(s.draft?.choices == [1,2] && s.liveCue().contains("Wednesday evening"))
         s.pause()
@@ -45,7 +45,7 @@ import Foundation
         precondition(s.sentReply && s.liveCue().contains("Advait") && !s.liveCue().contains("sent"))
         precondition(!s.liveCue(opening: true).contains("sent"))
         s.apply(.step(-1))
-        precondition(!s.sentReply && s.liveCue().contains("Selected: No to seven"))
+        precondition(!s.sentReply && s.liveCue().contains("no to seven"))
         s.apply(.confirm)
         precondition(s.current?.id == .snooze && s.progress.receipts.last!.contains("Sorry"))
         precondition(voice(.postpone) == .deferred && !s.sentReply)
@@ -67,7 +67,7 @@ import Foundation
         precondition(voice(.finish, ["15 min"]) == .completed)
         precondition(s.revision == version + 1 && s.current?.id == .briefing)
         precondition(s.progress.receipts.last == "Reminder in 15 min.")
-        precondition(!s.sentReply && s.liveCue().contains("Crit"))
+        precondition(!s.sentReply && s.liveCue().contains("Design crit"))
         precondition(voice(.update, ["Details"]) == .updated && s.draft?.index == 2)
         precondition(voice(.confirm) == .completed)
         precondition(voice(.finish, ["Warm"]) == .completed)
@@ -85,20 +85,30 @@ import Foundation
         s.pause()
         s.start()
         precondition(s.current?.id == .decision)
+        func natural(_ line: String) -> Bool {
+            !line.isEmpty && !["current response","selected:","context:","current topic","changed choice",
+                               "options:","new topic","returning to earlier","optional bridge"].contains {
+                line.lowercased().contains($0)
+            }
+        }
         for scenario in Scenario.allCases {
             s.reset(beginningWith: scenario)
             s.start()
             let opening = s.liveCue(opening: true)
-            precondition(opening.contains("Context:") && opening.contains("Selected:") && !opening.contains("Options:"))
+            precondition(natural(opening))
             let current = s.draft!
             let notice = s.current!
             for i in notice.fields[0].options.indices where i != current.index {
                 let choice = notice.fields[0].options[i]
                 precondition(voice(.update, [choice]) == .updated)
                 let reflection = s.liveCue()
-                precondition(!reflection.isEmpty && !reflection.contains("?") && !s.sentReply)
+                precondition(natural(reflection) && !s.sentReply)
             }
         }
+        s.reset(beginningWith: .priority)
+        s.start()
+        s.apply(.step(1))
+        precondition(s.liveCue() == "Oh, okay! Or everything?")
         s.reset(beginningWith: .tone)
         s.start()
         s.apply(.confirm)

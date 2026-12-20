@@ -191,37 +191,52 @@ import Foundation
         ask(advanced: true)
     }
 
-    /// Live receives the conversational situation and facts, not a script.
+    /// Keep app metadata out of the spoken channel. Every cue should sound
+    /// conversational even if Live uses it word for word.
     func liveCue(opening: Bool = false) -> String {
         guard let n = current, let d = draft else { return "" }
         let values = d.values(n)
-        let topic: String
-        let choice: String
+        let introducing = opening || transition != nil
+        let lead = !opening ? transition.map { $0 + " " } ?? "" : ""
+        func vary(_ choices: [String]) -> String { choices[selection % choices.count] }
+        func alternative(_ value: String) -> String {
+            if revisiting {
+                return vary(["Mm, back to \(value).", "Oh, \(value) again?", "Okay, back to \(value)."])
+            }
+            return vary(["Oh, okay! So \(value)?", "Or \(value)?", "Hmm… \(value)?", "Oh, \(value)!"])
+        }
         switch n.id {
         case .schedule:
-            topic = "Olenka can't make Tuesday afternoon. Find another time."
-            choice = values.prefix(d.field + 1).joined(separator: " ")
+            let when = values.prefix(d.field + 1).joined(separator: " ")
+            if introducing { return lead + "Olenka can't do Tuesday afternoon. How about \(when)?" }
+            return alternative(when)
         case .decision:
-            topic = "Advait wants to call at seven."
-            choice = ["No to seven", "Yes to seven", "Decide later"][d.index]
+            if introducing {
+                return lead + "Advait wants to call at seven. " +
+                    ["Should we pass?", "Shall we say yes?", "Maybe decide later?"][d.index]
+            }
+            return ["Mm, maybe no to seven.", "Oh, yes to seven!", "Okay, maybe later."][d.index]
         case .snooze:
-            topic = "Ride arrives in 25 minutes. Choose the reminder delay."
-            choice = values[0].replacingOccurrences(of: " min", with: " minutes")
+            let delay = values[0].replacingOccurrences(of: " min", with: " minutes")
+            if introducing {
+                return lead + (lead.isEmpty ? "Your" : "your") + " ride's here in 25 minutes. Want a nudge in \(delay)?"
+            }
+            return alternative(delay)
         case .briefing:
-            topic = "Design crit moved."
-            choice = "\(values[0]). \(n.details[d.index])"
+            if introducing { return lead + n.details[d.index].replacingOccurrences(of: "Crit", with: "Design crit") }
+            return ["Just the headline? ", "Here's the gist. ", "Oh, and there's a bit more. "][d.index] + n.details[d.index]
         case .tone:
-            topic = "Maya wants a portfolio review tonight."
-            choice = "\(values[0]) tone. Exact draft “\(n.details[d.index])”"
+            let intro = introducing ? lead + "Maya's wondering if you can look at her portfolio tonight. " : ""
+            let style = ["Straight to the point? ", "Maybe keep it casual… ", "Ooh, a little warmer… "][d.index]
+            return intro + style + "“\(n.details[d.index])”"
         case .priority:
-            topic = "Studio chat during dinner."
-            choice = "\(values[0]). \(n.details[d.index])"
+            if introducing {
+                return lead + "Studio chat's busy. " + ["Mute it all over dinner?",
+                    "Just let mentions through over dinner?", "Let everything through over dinner?"][d.index]
+            }
+            if revisiting { return alternative(["nothing", "just mentions", "everything"][d.index]) }
+            return ["Ah, nothing gets through.", "Mm, just mentions?", "Oh, okay! Or everything?"][d.index]
         }
-        let event: String
-        if opening { event = "Current topic" }
-        else if let transition { event = "New topic. Optional bridge “\(transition)”" }
-        else { event = revisiting ? "Returning to earlier choice" : "Changed choice" }
-        return "\(event)\nContext: \(topic)\nSelected: \(choice)"
     }
 
     func voicePrompt(opening: Bool = false) -> VoicePrompt {

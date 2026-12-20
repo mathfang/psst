@@ -15,7 +15,7 @@ private final class Probe: RelayPeer {
     @MainActor static func main() async throws {
         var opening = CallOpening()
         precondition(opening.prepare("") == nil)
-        precondition(opening.prepare("Monday") == "OPEN\npsst!\nMonday")
+        precondition(opening.prepare("Monday") == "psst!\nMonday")
         precondition(opening.prepare("Thursday") == "Thursday")
         precondition(opening.prepare("Monday") == "Monday")
         print("PASS • one psst opening per call across changes and re-pairing the same session")
