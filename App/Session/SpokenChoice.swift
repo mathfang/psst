@@ -11,8 +11,19 @@ extension CallSession {
         guard let notice = current, let draft else { return "Queue complete. No actions available." }
         let fields = notice.fields.map { $0.options.joined(separator: " | ") }.joined(separator: " then ")
         let selected = draft.values(notice).prefix(draft.field + 1).joined(separator: ", ")
+        let extra: String
+        switch notice.id {
+        case .tone, .decision:
+            extra = "Only quote this draft if explicitly asked: " + draft.detail(notice).spoken
+        case .briefing:
+            extra = "More detail moves up one level, less moves down one. Use update_selection and leave this item open."
+        case .priority:
+            extra = "This controls Studio chat alerts only during dinner. Mentions means only messages tagging the caller."
+        default: extra = ""
+        }
         return """
         Item: \(notice.id.rawValue). \(notice.prompt.spoken)
+        \(extra)
         Valid fields in order: \(fields). Proposed so far: \(selected).
         \(draft.field == 0 && notice.fields.count > 1 ? "Only the day is proposed. Time still needed." : "Proposal complete.")
         """

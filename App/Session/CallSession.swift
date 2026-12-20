@@ -17,6 +17,8 @@ import Foundation
     private(set) var affirmation: String?
     private var transition: String?
     private var transitions = 0
+    private var previousLevel: Int?
+    private var lastWasDeferred = false
     private var visited = Set<[Int]>()
     private var revisiting = false
 
@@ -96,6 +98,8 @@ import Foundation
         } else {
             phase = .finished
         }
+        lastWasDeferred = false
+        previousLevel = nil
         visited.removeAll()
         changed(sent: sent, affirmation: affirmation)
         if advanced && !progress.pending.isEmpty {
@@ -132,6 +136,7 @@ import Foundation
                 return .completed
             }
             guard proposed != draft else { return .updated }
+            previousLevel = notice.id == .briefing ? draft.index : nil
             progress.draft = proposed
             selection += 1
             changed()
@@ -172,6 +177,7 @@ import Foundation
             }
         }
         if intent != .confirm { selection += 1 }
+        previousLevel = notice.id == .briefing ? draft?.index : nil
         progress.draft = next
         changed(affirmation: intent == .confirm ? "Okay," : nil)
     }
@@ -191,7 +197,10 @@ import Foundation
         case .snooze: reaction = "You got it."
         case .briefing: reaction = "Mm-hm."
         case .tone: reaction = "Perfect."
-        case .priority: reaction = "All set."
+        case .priority:
+            reaction = ["Okay, Studio chat stays quiet during dinner.",
+                        "Okay, only Studio chat mentions during dinner.",
+                        "Okay, all Studio chat alerts stay on during dinner."][answer.index]
         }
         ask(advanced: true, sent: notice.isReply, affirmation: reaction)
     }
@@ -201,13 +210,20 @@ import Foundation
         progress.parked.append(id)
         progress.draft = nil
         ask(advanced: true, affirmation: "Okay, later.")
+        lastWasDeferred = true
     }
 
     /// Keep app metadata out of the spoken channel. Every cue should sound
     /// conversational even if Live uses it word for word.
     func liveCue(opening: Bool = false) -> String {
         let response = opening ? nil : affirmation
-        guard let n = current, let d = draft else { return response ?? "" }
+        guard let n = current, let d = draft else {
+            guard phase == .finished, let response else { return "" }
+            let saved = progress.parked.count
+            let closing = saved == 0 ? "That’s everything for now. Talk soon!" :
+                "I’ve saved \(saved == 1 ? "one thing" : "\(saved) things") for later. That’s it for now. Talk soon!"
+            return lastWasDeferred ? closing : response + " " + closing
+        }
         let values = d.values(n)
         let introducing = opening || transition != nil
         let lead = [response, opening ? nil : transition].compactMap { $0 }.map { $0 + " " }.joined()
@@ -226,10 +242,17 @@ import Foundation
             return alternative(when)
         case .decision:
             if introducing {
-                return lead + "Advait wants to call at seven. " +
-                    ["Should we pass?", "Shall we say yes?", "Maybe decide later?"][d.index]
+                return lead + "Advait wants to call at seven. " + [
+                    "Want me to text him that you can’t make it?",
+                    "Should I text him back and let him know that works for you?",
+                    "Should we leave his text for later?"
+                ][d.index]
             }
-            return ["Mm, maybe no to seven.", "Oh, yes to seven!", "Okay, maybe later."][d.index]
+            return [
+                "Want me to text Advait that you can’t make it at seven?",
+                "Should I text Advait back and say seven works for you?",
+                "We could leave Advait’s text unanswered and come back to it later."
+            ][d.index]
         case .snooze:
             let delay = values[0].replacingOccurrences(of: " min", with: " minutes")
             if introducing {
@@ -237,19 +260,32 @@ import Foundation
             }
             return alternative(delay)
         case .briefing:
-            if introducing { return lead + n.details[d.index].replacingOccurrences(of: "Crit", with: "Design crit") }
-            return ["Just the headline? ", "Here's the gist. ", "Oh, and there's a bit more. "][d.index] + n.details[d.index]
+            let detail = CritBriefing.spoken(level: d.index, from: introducing ? nil : previousLevel)
+            return lead + detail
         case .tone:
-            let intro = introducing ? lead + "Maya's wondering if you can look at her portfolio tonight. " : ""
-            let style = ["Straight to the point? ", "Maybe keep it casual… ", "Ooh, a little warmer… "][d.index]
-            return intro + style + "“\(n.details[d.index])”"
+            if introducing {
+                let style = ["short, direct", "casual", "warm, enthusiastic"][d.index]
+                return lead + "Maya’s asking if you can review her portfolio tonight. Want me to send her a \(style) yes?"
+            }
+            return [
+                "We could keep it short and just tell Maya you’ll take a look tonight.",
+                "Or keep it casual and let Maya know you’ll take a look tonight.",
+                "How about a warmer text, so Maya knows you’d love to look it over tonight?"
+            ][d.index]
         case .priority:
             if introducing {
-                return lead + "Studio chat's busy. " + ["Mute it all over dinner?",
-                    "Just let mentions through over dinner?", "Let everything through over dinner?"][d.index]
+                let plan = [
+                    "Want me to silence all its alerts until dinner’s over?",
+                    "Should I keep it quiet during dinner unless someone mentions you?",
+                    "Want me to let every message alert you during dinner?"
+                ][d.index]
+                return lead + "Studio chat’s been busy. " + plan
             }
-            if revisiting { return alternative(["nothing", "just mentions", "everything"][d.index]) }
-            return ["Ah, nothing gets through.", "Mm, just mentions?", "Oh, okay! Or everything?"][d.index]
+            return [
+                "Or I can keep all of Studio chat quiet through dinner, even mentions.",
+                "Okay, just the mentions. Everything else in Studio chat can wait until after dinner.",
+                "Oh, okay! Or I can let every Studio chat message through, even during dinner."
+            ][d.index]
         }
     }
 

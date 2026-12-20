@@ -4,6 +4,21 @@ protocol NoticeProvider: Sendable {
     var notices: [Notice] { get }
 }
 
+/// Each layer adds facts. The screen shows all layers up to the selected one.
+enum CritBriefing {
+    static let layers = [
+        "Design crit starts at 4.",
+        "That’s an hour later than planned.",
+        "It’s in room 12, and you’ll need your prototype."
+    ]
+    static let summaries = layers.indices.map { layers[...$0].joined(separator: " ") }
+
+    static func spoken(level: Int, from previous: Int?) -> String {
+        guard let previous, previous < level else { return summaries[level] }
+        return layers[(previous + 1)...level].joined(separator: " ")
+    }
+}
+
 struct SampleNoticeProvider: NoticeProvider {
     let notices: [Notice] = [
         Notice(id: .schedule, prompt: "[Olenka] can’t make it to Tuesday afternoon. When do you want to reschedule?",
@@ -16,8 +31,7 @@ struct SampleNoticeProvider: NoticeProvider {
                accent: .reply, urgent: false, fields: [.init(["5 min", "10 min", "15 min", "20 min"], start: 1)], details: []),
         Notice(id: .briefing, prompt: "[Design crit] moved. Here’s what changed.",
                accent: .reply, urgent: false, fields: [.init(["Headline", "Summary", "Details"], start: 1)],
-               details: ["Crit starts at 4.", "Crit starts at 4, an hour later than planned.",
-                         "Crit moved from 3 to 4. Room 12. Bring your prototype."]),
+               details: CritBriefing.summaries),
         Notice(id: .tone, prompt: "Maya asked if you can [review her portfolio] tonight.",
                accent: .decision, urgent: false, fields: [.init(["Direct", "Casual", "Warm"], start: 1)],
                details: ["I’ll take a look tonight.", "Sure, I’ll take a look tonight!", "I’d love to! I’ll look tonight."]),

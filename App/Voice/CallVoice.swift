@@ -12,6 +12,7 @@ import Combine
     private var audio: DuplexAudio?
     private var timeout: Task<Void, Never>?
     private var monitor: Task<Void, Never>?
+    private var closingPause: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
     private weak var session: CallSession?
     private var attempt = UUID()
@@ -118,14 +119,14 @@ import Combine
         let chime = session.sentReply && audio?.isRunning == true
         if chime { audio?.play(SendChime.pcm) {} }
         if session.phase == .finished {
-            // Stop forwarding mic samples immediately, but let the last word play.
+            // Mute input immediately. Bound the closing turn even if playback stalls.
             guard session.affirmation != nil, mode == .live || mode == .muted else { stop(); return }
             monitor?.cancel()
             mode = .muted
             link?.send(.muted(true))
             let id = attempt
             timeout = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .seconds(16))
                 if !Task.isCancelled && self?.attempt == id { self?.stop() }
             }
         }
@@ -196,6 +197,7 @@ import Combine
             link?.send(.muted(wasMuted))
         case .pcm(let data) where session?.phase == .asking || session?.phase == .finished:
             let finalChunk = session?.phase == .finished
+            if finalChunk { closingPause?.cancel() }
             audio?.play(data) { [weak self, weak engine = audio] in
                 DispatchQueue.main.async {
                     guard let self, let engine, self.audio === engine else { return }
@@ -224,10 +226,10 @@ import Combine
     }
 
     private func finishAfterPlayback() {
-        timeout?.cancel()
+        closingPause?.cancel()
         let id = attempt
-        timeout = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(450))
+        closingPause = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(1400))
             if !Task.isCancelled && self?.attempt == id { self?.stop() }
         }
     }
@@ -250,6 +252,7 @@ import Combine
 
     private func end(_ packet: Packet) {
         attempt = UUID()
+        closingPause?.cancel()
         timeout?.cancel()
         monitor?.cancel()
         deliveredRevision = nil
