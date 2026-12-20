@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>psst · Voice check</title>
+<style>
+body{font:17px/1.5 system-ui;background:#1e1e1e;color:white;margin:9vh auto;padding:20px;max-width:540px}
+strong{color:#53ed56}h1{font-size:36px;line-height:1.1}p{color:#ccc}
+button{font:inherit;border:0;background:#484848;color:white;padding:12px 18px;border-radius:26px;margin:5px 5px 5px 0}
+button:disabled{opacity:.4}output{display:block;padding:20px 0;color:#71ef73}
+</style>
+<strong>psst　/　00</strong><h1>Can you interrupt?</h1>
+<p>Run the local check first. Two peers send synthetic audio to each other. No mic or speakers. It tests simultaneous transport and a silent input, not model comprehension.</p>
+<button id="local">Test locally</button>
+<p>Live sends microphone audio to OpenAI for up to 60 seconds. Use headphones and fictional names. Interrupt with “Actually, Wednesday” and verify the spoken correction. Mute to test listening without mic input.</p>
+<button id="live">Start paid Live test</button><button disabled id="mute">Mute mic</button><button id="stop" disabled>End</button>
+<output id="status">Ready</output><audio id="remote" autoplay playsinline></audio>
+<script>
+const el=id=>document.getElementById(id), show=s=>el('status').textContent=s;
+let current;
+function end(s) {
+  const run=current;if(!run)return;
+  current=null;clearTimeout(run.timer);
+  run.stream?.getTracks().forEach(t=>t.stop());
+  run.peers.forEach(p=>p.close());run.ctx?.close();el('remote').srcObject=null;
+  el('local').disabled=el('live').disabled=false;
+  el('mute').disabled=el('stop').disabled=true;el('mute').textContent='Mute mic';show(s);
+}
+function begin(ms) {
+  el('local').disabled=el('live').disabled=true;el('stop').disabled=false;
+  return current={peers:[],timer:setTimeout(()=>end('Time limit reached. Disconnected.'),ms)};
+}
+function peer(run) {
+  const p=new RTCPeerConnection({iceServers:[]});run.peers.push(p);return p;
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function gathered(p,description) {
+  await p.setLocalDescription(description);
+  for(let i=0;i<50 && p.iceGatheringState!=='complete';i++)await wait(100);
+  return p.localDescription;
+}
+el('stop').onclick=()=>end('Ended');
+window.addEventListener('pagehide',()=>end('Ended'));
+el('local').onclick=async()=>{
+  const run=begin(22000);
+  try {
+    show('Checking audio in both directions…');
+    const ctx=run.ctx=new AudioContext();await ctx.resume();
+    const a=peer(run),b=peer(run);
+    function tone(p,hz) {
+      const src=ctx.createOscillator(),dest=ctx.createMediaStreamDestination();
+      src.frequency.value=hz;src.connect(dest);src.start();
+      const track=dest.stream.getAudioTracks()[0];p.addTrack(track,dest);return track;
+    }
+    const input=tone(a,420);tone(b,660);
+    await b.setRemoteDescription(await gathered(a,await a.createOffer()));
+    await a.setRemoteDescription(await gathered(b,await b.createAnswer()));
+    async function energy(p) {
+      for(const stat of (await p.getStats()).values())
+        if(stat.type==='inbound-rtp' && stat.kind==='audio')return stat.totalAudioEnergy;
+    }
+    for(let i=0;i<40 && current===run;i++){
+      if((await energy(a))>0 && (await energy(b))>0)break;
+      await wait(150);
+    }
+    const measure=async()=>Promise.all([energy(a),energy(b)]);
+    const before=await measure();await wait(750);const after=await measure();
+    if(!after.every((v,i)=>v>before[i]))throw Error('No simultaneous audio energy. Check browser WebRTC support.');
+    input.enabled=false;await wait(600);const muted=await measure();await wait(750);const later=await measure();
+    if(current===run)end(later[0]>muted[0] && later[1]-muted[1]<0.001?'PASS · Both paths active. Muted input went quiet while output continued.':'Inconclusive mute check.');
+  } catch(e){if(current===run)end(e.message)}
+};
+el('live').onclick=async()=>{
+  if(location.protocol!=='http:')return show('Live requires Voice.mjs on localhost.');
+  const run=begin(60000);
+  try {
+    const p=peer(run);show('Waiting for microphone…');
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
+    if(current!==run){stream.getTracks().forEach(t=>t.stop());return}
+    run.stream=stream;
+    const track=stream.getAudioTracks()[0];p.addTrack(track,stream);
+    p.ontrack=e=>{if(current===run){el('remote').srcObject=new MediaStream([e.track]);el('remote').play().catch(()=>end('Audio playback blocked.'))}};
+    const channel=p.createDataChannel('oai-events');
+    channel.onmessage=e=>{
+      if(current!==run)return;
+      const evt=JSON.parse(e.data);
+      if(evt.type==='session.started')show('Live session started. Interrupt with “Actually, Wednesday.”');
+      if(evt.type==='error')end('Provider error.');
+    };
+    el('mute').disabled=false;
+    el('mute').onclick=()=>{track.enabled=!track.enabled;el('mute').textContent=track.enabled?'Mute mic':'Unmute mic'};
+    const offer=await gathered(p,await p.createOffer());
+    if(current!==run)return;
+    show('Connecting…');
+    const res=await fetch('/session',{method:'POST',headers:{'Content-Type':'application/sdp'},body:offer.sdp});
+    if(!res.ok)throw Error(await res.text());
+    await p.setRemoteDescription({type:'answer',sdp:await res.text()});
+  }catch(e){if(current===run)end(e.message)}
+};
+</script></html>
