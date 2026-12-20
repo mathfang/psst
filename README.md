@@ -15,14 +15,14 @@ Native iPhone demo for a short, interruptible call about six decisions. The demo
 
 1. Use the local Relay/build/PsstRelay.app on macOS 14 or newer. Rebuild with `Relay/build.sh` from this folder or run the PsstRelay Xcode scheme. Use one instance at a time.
 2. On the Mac enter your OpenAI project key in the secure field and click Pair iPhone. Keep the relay open. Use a trusted local network with both devices nearby. Allow local network access on both devices.
-3. Start a call on iPhone. Tap the crossed-out mic, enter the eight-digit code within three minutes and tap Start live voice. Allow microphone access. Use headphones or the phone earpiece. API charges apply when the relay opens a Live session.
+3. Start a call on iPhone. Tap the crossed-out mic, enter the eight-digit code within three minutes and tap Start live voice. Allow microphone access. Use headphones or the phone earpiece. Live audio and delegated Responses requests are billable. Use a project with access to gpt-live-1.2 and gpt-6-luna.
 4. Say “Actually, Wednesday.” Wait for Wednesday and afternoon to appear. Tap + to select evening. Say “sounds good” to simulate the reply. Live gets one cue to say “OK, sent” and ask the next question. Acknowledgments are simulated. Tap the mic again to mute outgoing audio while listening. End the call or choose Demo → Disconnect voice to stop. Pair again for another call.
 
 For a free sound check, choose **Check audio locally** on the Mac instead of entering a key. Pair as above with headphones on. Speak and listen for your voice to echo back for up to 30 seconds. Disconnect and pair again with your key to talk to the agent. During a call, tap **Earpiece** to switch to speaker. Keep the phone app in the foreground.
 
 The relay reports mic signal, reply bytes and playback confirmed by iOS. Confirmation tells you which route played a buffer, but cannot verify listening volume. A dropped phone link gets a 15-second recovery window. While waiting for the first reply, the 30-second setup timeout restarts with each mic signal. The first reply starts a separate 30-second playback check. GPT-Live controls turn-taking while microphone input continues during replies.
 
-The phone and Mac use an encrypted Multipeer Connectivity session. The key stays in the relay process. Demo prompts and microphone audio go to OpenAI during Live calls. Muting stops forwarding microphone samples while the audio engine stays active. The relay disconnects after ten minutes. Backgrounding the app stops voice. Touch stays available if pairing fails. The browser probe from checkpoint 00 is a separate transport and does not need to run.
+The phone and Mac use an encrypted Multipeer Connectivity session. The key stays in the relay process. OpenAI receives microphone audio and demo prompts during Live calls. GPT-Live delegates conversational decisions to gpt-6-luna with conversation context and the current demo options. Muting stops forwarding microphone samples while the audio engine stays active. The relay disconnects after ten minutes. Backgrounding the app stops voice. Touch stays available if pairing fails. The browser probe from checkpoint 00 is a separate transport and does not need to run.
 
 ## Interaction checks
 
@@ -35,18 +35,25 @@ The phone and Mac use an encrypted Multipeer Connectivity session. The key stays
 | Tone | Warmer | Preview the warm reply |
 | Priority | Everything | Allow all Studio chat messages in the simulation |
 
-“Sure, looks good” approves a proposed answer. “Yeah, let’s do 15 minutes” changes and completes a reminder in one turn. “Make it warmer and send it” applies the new tone before advancing. “Move on” parks an unresolved decision and finishes a briefing. Live gets a transition with each new topic and “Finally” for the last one.
+Try “Sure, looks good” for approval or “Give me another five on top of that” for a ten-minute reminder. Voice examples illustrate intent. The model chooses whether to preview, commit or clarify. Real-world actions remain disabled.
 
-The phone resolves common requests locally. If Apple Intelligence is available on iOS 26 or later, the on-device language model can interpret other phrasing within the current options. A new tap or transcript cancels pending interpretation. A pause before a correction can still count as approval. All actions remain simulated. Try “next”, “previous”, “back”, “later” and “confirm”. The keyboard equivalents for −, + and ✓ are left arrow, right arrow and Return. AirPods are an audio route only. No media command authorizes an action.
+### Two input paths
+
+- Touch and keyboard update the current field immediately, even offline.
+- GPT-Live handles speech and delegates requests to Responses. The Mac registers five tools via [Responses delegation](https://developers.openai.com/api/docs/guides/live-delegation). The relay sends a completed structured call to the iPhone. There is no transcript matcher or local language model.
+- The phone accepts only the active revision and exact available options. It returns a tool result through the relay. Live receives one updated cue for acknowledgments and transitions. A stale, muted or invalid request cannot complete an item.
+- The relay displays the last voice action status. On a live test, check that one approval yields one receipt, try relative timing, interrupt a pending change with a tap, then confirm a different item silently. Offline tests simulate protocol events and cannot measure model decisions or conversational latency.
+
+The keyboard equivalents for −, + and ✓ are left arrow, right arrow and Return. AirPods are an audio route only. No media command authorizes an action.
 
 ## Code map
 
 | Location | Responsibility |
 |---|---|
 | App/Model, App/Services | Choices, drafts, demo notices and simulated actions |
-| App/Session | Decision state, transcript parsing, revision checks and local persistence |
+| App/Session | Decision state, tool validation, revision checks and local persistence |
 | App/Features | Home, call UI, pairing and receipts |
-| App/Voice | iPhone audio conversion, playback and transcript timing |
+| App/Voice | iPhone audio conversion, playback and voice action routing |
 | VoiceLink, Relay | Shared peer protocol and Mac-only Live WebSocket client |
 | Shared, Widgets, App/LiveActivity | Queue symbols, visual styles, Live Activity and Dynamic Island |
 | Checkpoint00 | Separate provider feasibility checks |

@@ -28,7 +28,7 @@ import SwiftUI
                     Text(relay.code).font(.system(size: 38, weight: .medium, design: .monospaced))
                     Button("Disconnect") { relay.stop() }
                 }
-                Text(relay.localCheck && !relay.code.isEmpty ? "Use headphones. Your mic echoes back for 30 seconds between your phone and Mac only. No API call." : "Audio and demo prompts go to OpenAI during the call. API charges apply. The key stays on this Mac for this session.").foregroundStyle(.secondary)
+                Text(relay.localCheck && !relay.code.isEmpty ? "Use headphones. Your mic echoes back for 30 seconds between your phone and Mac only. No API call." : "OpenAI processes call audio and demo choices. Live and delegated Responses usage incur API charges. The key stays on this Mac for this session.").foregroundStyle(.secondary)
             }
             .padding(28).frame(width: 400).preferredColorScheme(.dark)
             .onDisappear { key = ""; relay.stop() }

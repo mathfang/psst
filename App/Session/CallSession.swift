@@ -107,20 +107,37 @@ import Foundation
         defaults.set(try? JSONEncoder().encode(progress), forKey: storage)
     }
 
-    func turn(_ phrase: String, at version: Int) -> SpokenChoice? {
-        guard phase == .asking, revision == version, let notice = current, let draft else { return nil }
-        return SpokenChoice(phrase, notice: notice, draft: draft)
-    }
-
-    func hear(_ phrase: String, at version: Int) {
-        if let intent = turn(phrase, at: version)?.intent { apply(intent) }
-    }
-
-    func resolve(_ turn: SpokenChoice, at version: Int) async {
-        guard revision == version, !Task.isCancelled else { return }
-        if let intent = turn.intent { apply(intent); return }
-        guard let intent = await turn.infer(), !Task.isCancelled, revision == version else { return }
-        apply(intent)
+    /// One accepted voice action changes the revision exactly once.
+    func execute(_ action: VoiceAction) -> ActionResult {
+        guard revision == action.revision else { return .stale }
+        guard phase == .asking, let notice = current, let draft else { return .unavailable }
+        guard action.tool.needsValues == !action.values.isEmpty else { return .invalid }
+        switch action.tool {
+        case .update, .finish:
+            let finish = action.tool == .finish
+            guard let proposed = proposal(action.values, finishing: finish) else { return .invalid }
+            if finish {
+                guard !(notice.id == .decision && proposed.index == 2) else { return .invalid }
+                complete(proposed, notice)
+                return .completed
+            }
+            progress.draft = proposed
+            selection += 1
+            changed()
+            return .updated
+        case .confirm:
+            let deferred = notice.id == .decision && draft.index == 2
+            let needsTime = draft.field + 1 < notice.fields.count
+            apply(.confirm)
+            return deferred ? .deferred : needsTime ? .updated : .completed
+        case .postpone:
+            park()
+            return .deferred
+        case .back:
+            guard canBack else { return .invalid }
+            apply(.back)
+            return .updated
+        }
     }
 
     func apply(_ intent: Intent) {
@@ -130,10 +147,6 @@ import Foundation
             let index = next.index + delta
             guard next.options(notice).indices.contains(index) else { boundary += 1; return }
             next.select(index)
-        case .answer(let proposal, let finish):
-            guard proposal.valid(for: notice) else { return }
-            next = proposal
-            if finish { complete(next, notice); return }
         case .back:
             guard canBack else { boundary += 1; return }
             next.field -= 1

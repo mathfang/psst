@@ -10,9 +10,7 @@ import Combine
     private var link: Peer?
     private var audio: DuplexAudio?
     private var timeout: Task<Void, Never>?
-    private var pendingSpeech: Task<Void, Never>?
     private var monitor: Task<Void, Never>?
-    private var fragment = ""
     private var subscriptions = Set<AnyCancellable>()
     private weak var session: CallSession?
     private var attempt = UUID()
@@ -88,7 +86,6 @@ import Combine
         wasMuted = mode == .muted
         reconnecting = true
         mode = .searching
-        discardSpeech()
         monitor?.cancel()
         link?.close()
         link = nil
@@ -111,7 +108,6 @@ import Combine
             return
         }
         guard let link else { return }
-        discardSpeech()
         audio?.flush()
         if session.phase == .finished {
             // Allow the final spoken receipt to play without forwarding more mic data.
@@ -124,7 +120,7 @@ import Combine
                 if !Task.isCancelled && self?.attempt == id { self?.stop() }
             }
         }
-        link.send(.prompt(session.liveCue(includeReceipt: connected && !pairing), session.revision))
+        link.send(.prompt(session.liveCue(includeReceipt: connected && !pairing), session.revision, session.actionContext))
     }
 
     private func startAudio() {
@@ -199,19 +195,9 @@ import Combine
                 }
             }
         case .failure(let message): fail(message)
-        case .transcript(let part, let version):
-            guard mode == .live, session?.revision == version else { return }
-            pendingSpeech?.cancel()
-            fragment += part
-            guard let turn = session?.turn(fragment, at: version) else { return }
-            // Keep collecting deltas through short pauses and any pending inference.
-            let delay = turn.commits ? 560 : 450
-            pendingSpeech = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(delay))
-                guard !Task.isCancelled, let self else { return }
-                await self.session?.resolve(turn, at: version)
-                if !Task.isCancelled { self.fragment = "" }
-            }
+        case .action(let id, let action):
+            let result = mode == .live ? session?.execute(action) : nil
+            link?.send(.result(id, result ?? .unavailable))
         default: break
         }
     }
@@ -224,14 +210,8 @@ import Combine
         } catch { self.error = "Couldn’t switch the output route." }
     }
 
-    private func discardSpeech() {
-        pendingSpeech?.cancel()
-        fragment = ""
-    }
-
     func toggleMute() {
         guard mode == .live || mode == .muted else { return }
-        discardSpeech()
         mode = mode == .live ? .muted : .live
         link?.send(.muted(mode == .muted))
     }
@@ -242,7 +222,6 @@ import Combine
         attempt = UUID()
         timeout?.cancel()
         monitor?.cancel()
-        discardSpeech()
         mode = .silent
         reconnecting = false
         wasMuted = false

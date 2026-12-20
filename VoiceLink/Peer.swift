@@ -1,12 +1,33 @@
 import Foundation
 import MultipeerConnectivity
 
+enum VoiceTool: String, Codable, CaseIterable {
+    case update = "update_selection"
+    case confirm = "confirm_action"
+    case finish = "update_and_confirm"
+    case postpone = "defer"
+    case back = "go_back"
+
+    var needsValues: Bool { self == .update || self == .finish }
+}
+
+struct VoiceAction: Codable, Equatable {
+    let tool: VoiceTool
+    let revision: Int
+    let values: [String]
+}
+
+enum ActionResult: String, Codable {
+    case updated, completed, deferred, invalid, stale, unavailable
+}
+
 /// One foreground demo call, one encrypted peer. No API key crosses this link.
 enum Packet: Codable {
-    case prompt(String, Int)
+    case prompt(String, Int, String)
     case ready
     case pcm(Data)
-    case transcript(String, Int)
+    case action(String, VoiceAction)
+    case result(String, ActionResult)
     case muted(Bool)
     case failure(String)
     case hangUp
