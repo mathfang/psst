@@ -1,0 +1,690 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0065C827796A443AE454955E /* CallControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A19901A2A7B52BEE9CE83316 /* CallControls.swift */; };
+		0E7D73D4B72FF402985F54A5 /* QueueIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59EB89198FB40E15D95B087 /* QueueIndicator.swift */; };
+		10BA0EAC9EB7D537A7C2A639 /* PsstWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A7265BD3B5DF12795A383C90 /* PsstWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1104A628F54D55A343EF0125 /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD95E4A43F8FDF343FD69248 /* LiveActivityController.swift */; };
+		1279D4FED4BAF3803A6B14FE /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20DC37B09C2410E948CACE9 /* HomeView.swift */; };
+		194E9E773DA0CA79222A496E /* CallVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5AA443909CFE4BC4FB2FD0 /* CallVoice.swift */; };
+		365AD186A4EB62DD23A7110C /* ActivityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E987E115CBA6AE2B34BF7F /* ActivityCard.swift */; };
+		3DDE482EE36E414B116AF82E /* ActivityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E987E115CBA6AE2B34BF7F /* ActivityCard.swift */; };
+		4CBB3F03B5AE7197E0E95EC8 /* PsstActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA8C4B152FEBF77CB57DBE7 /* PsstActivityAttributes.swift */; };
+		4CFC3D7456A5116916B69BAC /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033386F5E63105D2C3D5B401 /* Palette.swift */; };
+		4E9490F1520F09C0D8E5EE8D /* Peer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECCE05316E1AACDC9D795C69 /* Peer.swift */; };
+		5379932081651B4A99DF435A /* SpokenChoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842226B723A745E779DF1617 /* SpokenChoice.swift */; };
+		549670C31D74C8588C5B94EF /* CallContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC321B526D2D199CDE413764 /* CallContent.swift */; };
+		67C21C581522AD1B961C0760 /* PsstLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C47AC39DCE78824B4124F28D /* PsstLiveActivity.swift */; };
+		6BA07DA9DCBB586357F863B0 /* NoticeServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA13C90F42B167CF6D0E1C64 /* NoticeServices.swift */; };
+		809AB01426F7A286D7BB2AFE /* PsstActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA8C4B152FEBF77CB57DBE7 /* PsstActivityAttributes.swift */; };
+		81B4FF93A262AAEA038B609C /* Peer.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECCE05316E1AACDC9D795C69 /* Peer.swift */; };
+		9E83B19C6A08A8BD7FB95CCF /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033386F5E63105D2C3D5B401 /* Palette.swift */; };
+		A12A9E0ED8C2D94A2A93162B /* PsstApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D3DD4C5388B1FCA3154842 /* PsstApp.swift */; };
+		B550023E144CE3C6C2A9E92C /* CallSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81EC2851F5713793C8BB9D16 /* CallSession.swift */; };
+		BA2E348D9C989922E59FC3C1 /* DuplexAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EFC46C040ECE4E89F0F550D /* DuplexAudio.swift */; };
+		C23930A1DB225492B3F81BCD /* LiveRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 559113BA38F0370B262F3C7E /* LiveRelay.swift */; };
+		C8DB07F9CA91D42CC0206556 /* QueueItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 530863A34F77AF570353B85A /* QueueItem.swift */; };
+		CDF858987E9199BA306925D0 /* QueueItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 530863A34F77AF570353B85A /* QueueItem.swift */; };
+		D665F840E5B67D0CA6BCEE0D /* CallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AB8B4A51939ED41FF472E84 /* CallView.swift */; };
+		E500F84145F2DBCEEFCDB818 /* Highlighted.swift in Sources */ = {isa = PBXBuildFile; fileRef = 227E8FD9400F042D93B86487 /* Highlighted.swift */; };
+		EA9C29F4E9D2DB253C8002AB /* Notice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 787376B8F1641F282DC38B69 /* Notice.swift */; };
+		EB06D4B807AD2F0B5EFAB7B0 /* RelayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70E4DB8217B2D5B8EF658B8 /* RelayApp.swift */; };
+		EC272E0415EB00ED1CF11212 /* QueueIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59EB89198FB40E15D95B087 /* QueueIndicator.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		38E8774FC5EB84C25BBEA0EA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1A687171E9AAAFEF285AC6CE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 50F9149925EC4D4BAAF56F3A;
+			remoteInfo = PsstWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B519FC55F14CA979ED62C565 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				10BA0EAC9EB7D537A7C2A639 /* PsstWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		033386F5E63105D2C3D5B401 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		0B5AA443909CFE4BC4FB2FD0 /* CallVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallVoice.swift; sourceTree = "<group>"; };
+		0EFC46C040ECE4E89F0F550D /* DuplexAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplexAudio.swift; sourceTree = "<group>"; };
+		1AB8B4A51939ED41FF472E84 /* CallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallView.swift; sourceTree = "<group>"; };
+		1FE025C51899AA869C418758 /* PsstRelay.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PsstRelay.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		227E8FD9400F042D93B86487 /* Highlighted.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Highlighted.swift; sourceTree = "<group>"; };
+		33E987E115CBA6AE2B34BF7F /* ActivityCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityCard.swift; sourceTree = "<group>"; };
+		48D3DD4C5388B1FCA3154842 /* PsstApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PsstApp.swift; sourceTree = "<group>"; };
+		4EF58158265684A19DB6D731 /* Psst.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Psst.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		530863A34F77AF570353B85A /* QueueItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueItem.swift; sourceTree = "<group>"; };
+		559113BA38F0370B262F3C7E /* LiveRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRelay.swift; sourceTree = "<group>"; };
+		6A23161B921B9B14EE73AFD8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		6CA8C4B152FEBF77CB57DBE7 /* PsstActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PsstActivityAttributes.swift; sourceTree = "<group>"; };
+		787376B8F1641F282DC38B69 /* Notice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notice.swift; sourceTree = "<group>"; };
+		81EC2851F5713793C8BB9D16 /* CallSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallSession.swift; sourceTree = "<group>"; };
+		842226B723A745E779DF1617 /* SpokenChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenChoice.swift; sourceTree = "<group>"; };
+		A19901A2A7B52BEE9CE83316 /* CallControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallControls.swift; sourceTree = "<group>"; };
+		A59EB89198FB40E15D95B087 /* QueueIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueIndicator.swift; sourceTree = "<group>"; };
+		A664F5E25ADD7B1908B92048 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A7265BD3B5DF12795A383C90 /* PsstWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PsstWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD95E4A43F8FDF343FD69248 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
+		C47AC39DCE78824B4124F28D /* PsstLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PsstLiveActivity.swift; sourceTree = "<group>"; };
+		CC321B526D2D199CDE413764 /* CallContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallContent.swift; sourceTree = "<group>"; };
+		D70E4DB8217B2D5B8EF658B8 /* RelayApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayApp.swift; sourceTree = "<group>"; };
+		DA13C90F42B167CF6D0E1C64 /* NoticeServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeServices.swift; sourceTree = "<group>"; };
+		ECCE05316E1AACDC9D795C69 /* Peer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Peer.swift; sourceTree = "<group>"; };
+		F20DC37B09C2410E948CACE9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		F98D9D5A72E1075EB3CE140F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		004DF3BCB271493866C35B2A /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				DA13C90F42B167CF6D0E1C64 /* NoticeServices.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		057F8D287C774846C99A74BE /* Design */ = {
+			isa = PBXGroup;
+			children = (
+				33E987E115CBA6AE2B34BF7F /* ActivityCard.swift */,
+				033386F5E63105D2C3D5B401 /* Palette.swift */,
+				A59EB89198FB40E15D95B087 /* QueueIndicator.swift */,
+			);
+			path = Design;
+			sourceTree = "<group>";
+		};
+		1709792628140C9E62470D60 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				530863A34F77AF570353B85A /* QueueItem.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		1866B8609631EF0B884CCDC5 /* LiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				AD95E4A43F8FDF343FD69248 /* LiveActivityController.swift */,
+			);
+			path = LiveActivity;
+			sourceTree = "<group>";
+		};
+		2683198F6036AC89F2F3B5E9 = {
+			isa = PBXGroup;
+			children = (
+				DBB40DBBD10EDB6DA626DB30 /* App */,
+				5DD9A3ED457A90FCFBE55A03 /* Relay */,
+				8D78A93959D80C4581B6A7D1 /* Shared */,
+				79526046C7C0754243B120A3 /* VoiceLink */,
+				2CEAD3EFF78F93BD8E4A6A1E /* Widgets */,
+				CC4D3A1E8A6DFEB959553992 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		2CEAD3EFF78F93BD8E4A6A1E /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				6A23161B921B9B14EE73AFD8 /* Info.plist */,
+				C47AC39DCE78824B4124F28D /* PsstLiveActivity.swift */,
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		31D76741C4C58A46D645143C /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				227E8FD9400F042D93B86487 /* Highlighted.swift */,
+				787376B8F1641F282DC38B69 /* Notice.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		5DD9A3ED457A90FCFBE55A03 /* Relay */ = {
+			isa = PBXGroup;
+			children = (
+				A664F5E25ADD7B1908B92048 /* Info.plist */,
+				559113BA38F0370B262F3C7E /* LiveRelay.swift */,
+				D70E4DB8217B2D5B8EF658B8 /* RelayApp.swift */,
+			);
+			path = Relay;
+			sourceTree = "<group>";
+		};
+		6CC26D5FA296AF912BB9C3E0 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				A32F971DC51D4C6B701CCD78 /* Call */,
+				844A0BA11810BA826609E4D5 /* Home */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		6CFFA131F0C08EDDCDFB2457 /* Voice */ = {
+			isa = PBXGroup;
+			children = (
+				0B5AA443909CFE4BC4FB2FD0 /* CallVoice.swift */,
+				0EFC46C040ECE4E89F0F550D /* DuplexAudio.swift */,
+			);
+			path = Voice;
+			sourceTree = "<group>";
+		};
+		79526046C7C0754243B120A3 /* VoiceLink */ = {
+			isa = PBXGroup;
+			children = (
+				ECCE05316E1AACDC9D795C69 /* Peer.swift */,
+			);
+			path = VoiceLink;
+			sourceTree = "<group>";
+		};
+		844A0BA11810BA826609E4D5 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				F20DC37B09C2410E948CACE9 /* HomeView.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		8D78A93959D80C4581B6A7D1 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				057F8D287C774846C99A74BE /* Design */,
+				9E70BFCF6C033DE5D347929F /* LiveActivity */,
+				1709792628140C9E62470D60 /* Model */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		9E70BFCF6C033DE5D347929F /* LiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				6CA8C4B152FEBF77CB57DBE7 /* PsstActivityAttributes.swift */,
+			);
+			path = LiveActivity;
+			sourceTree = "<group>";
+		};
+		A32F971DC51D4C6B701CCD78 /* Call */ = {
+			isa = PBXGroup;
+			children = (
+				CC321B526D2D199CDE413764 /* CallContent.swift */,
+				A19901A2A7B52BEE9CE83316 /* CallControls.swift */,
+				1AB8B4A51939ED41FF472E84 /* CallView.swift */,
+			);
+			path = Call;
+			sourceTree = "<group>";
+		};
+		CC4D3A1E8A6DFEB959553992 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4EF58158265684A19DB6D731 /* Psst.app */,
+				1FE025C51899AA869C418758 /* PsstRelay.app */,
+				A7265BD3B5DF12795A383C90 /* PsstWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		DBB40DBBD10EDB6DA626DB30 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F98D9D5A72E1075EB3CE140F /* Info.plist */,
+				48D3DD4C5388B1FCA3154842 /* PsstApp.swift */,
+				6CC26D5FA296AF912BB9C3E0 /* Features */,
+				1866B8609631EF0B884CCDC5 /* LiveActivity */,
+				31D76741C4C58A46D645143C /* Model */,
+				004DF3BCB271493866C35B2A /* Services */,
+				F117DEAF994B69438317846B /* Session */,
+				6CFFA131F0C08EDDCDFB2457 /* Voice */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		F117DEAF994B69438317846B /* Session */ = {
+			isa = PBXGroup;
+			children = (
+				81EC2851F5713793C8BB9D16 /* CallSession.swift */,
+				842226B723A745E779DF1617 /* SpokenChoice.swift */,
+			);
+			path = Session;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		35AAE85E306BFC0DFA46697E /* Psst */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9016A1A0D0B03D3EC444726B /* Build configuration list for PBXNativeTarget "Psst" */;
+			buildPhases = (
+				96230B14CDF8816262A180A3 /* Sources */,
+				B519FC55F14CA979ED62C565 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7DD80B4F3DD1D8C139C7A0EE /* PBXTargetDependency */,
+			);
+			name = Psst;
+			packageProductDependencies = (
+			);
+			productName = Psst;
+			productReference = 4EF58158265684A19DB6D731 /* Psst.app */;
+			productType = "com.apple.product-type.application";
+		};
+		50F9149925EC4D4BAAF56F3A /* PsstWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EA9E7D957CA37E4FEBE2B6CE /* Build configuration list for PBXNativeTarget "PsstWidgets" */;
+			buildPhases = (
+				307FBB15412FD3AB41769909 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PsstWidgets;
+			packageProductDependencies = (
+			);
+			productName = PsstWidgets;
+			productReference = A7265BD3B5DF12795A383C90 /* PsstWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FCD8E23B11B2DAC4FBB6001A /* PsstRelay */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3B63CE0D2FBBBBD19111C563 /* Build configuration list for PBXNativeTarget "PsstRelay" */;
+			buildPhases = (
+				DC546E461E849FB2D4DB1D63 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PsstRelay;
+			packageProductDependencies = (
+			);
+			productName = PsstRelay;
+			productReference = 1FE025C51899AA869C418758 /* PsstRelay.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1A687171E9AAAFEF285AC6CE /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					35AAE85E306BFC0DFA46697E = {
+						DevelopmentTeam = "";
+					};
+					50F9149925EC4D4BAAF56F3A = {
+						DevelopmentTeam = "";
+					};
+					FCD8E23B11B2DAC4FBB6001A = {
+						DevelopmentTeam = "";
+					};
+				};
+			};
+			buildConfigurationList = CA0ABD1BB1E8FBEA4C693CFC /* Build configuration list for PBXProject "Psst" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 2683198F6036AC89F2F3B5E9;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = CC4D3A1E8A6DFEB959553992 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				35AAE85E306BFC0DFA46697E /* Psst */,
+				50F9149925EC4D4BAAF56F3A /* PsstWidgets */,
+				FCD8E23B11B2DAC4FBB6001A /* PsstRelay */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		307FBB15412FD3AB41769909 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3DDE482EE36E414B116AF82E /* ActivityCard.swift in Sources */,
+				4CFC3D7456A5116916B69BAC /* Palette.swift in Sources */,
+				4CBB3F03B5AE7197E0E95EC8 /* PsstActivityAttributes.swift in Sources */,
+				67C21C581522AD1B961C0760 /* PsstLiveActivity.swift in Sources */,
+				0E7D73D4B72FF402985F54A5 /* QueueIndicator.swift in Sources */,
+				CDF858987E9199BA306925D0 /* QueueItem.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		96230B14CDF8816262A180A3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				365AD186A4EB62DD23A7110C /* ActivityCard.swift in Sources */,
+				549670C31D74C8588C5B94EF /* CallContent.swift in Sources */,
+				0065C827796A443AE454955E /* CallControls.swift in Sources */,
+				B550023E144CE3C6C2A9E92C /* CallSession.swift in Sources */,
+				D665F840E5B67D0CA6BCEE0D /* CallView.swift in Sources */,
+				194E9E773DA0CA79222A496E /* CallVoice.swift in Sources */,
+				BA2E348D9C989922E59FC3C1 /* DuplexAudio.swift in Sources */,
+				E500F84145F2DBCEEFCDB818 /* Highlighted.swift in Sources */,
+				1279D4FED4BAF3803A6B14FE /* HomeView.swift in Sources */,
+				1104A628F54D55A343EF0125 /* LiveActivityController.swift in Sources */,
+				EA9C29F4E9D2DB253C8002AB /* Notice.swift in Sources */,
+				6BA07DA9DCBB586357F863B0 /* NoticeServices.swift in Sources */,
+				9E83B19C6A08A8BD7FB95CCF /* Palette.swift in Sources */,
+				4E9490F1520F09C0D8E5EE8D /* Peer.swift in Sources */,
+				809AB01426F7A286D7BB2AFE /* PsstActivityAttributes.swift in Sources */,
+				A12A9E0ED8C2D94A2A93162B /* PsstApp.swift in Sources */,
+				EC272E0415EB00ED1CF11212 /* QueueIndicator.swift in Sources */,
+				C8DB07F9CA91D42CC0206556 /* QueueItem.swift in Sources */,
+				5379932081651B4A99DF435A /* SpokenChoice.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DC546E461E849FB2D4DB1D63 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C23930A1DB225492B3F81BCD /* LiveRelay.swift in Sources */,
+				81B4FF93A262AAEA038B609C /* Peer.swift in Sources */,
+				EB06D4B807AD2F0B5EFAB7B0 /* RelayApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7DD80B4F3DD1D8C139C7A0EE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 50F9149925EC4D4BAAF56F3A /* PsstWidgets */;
+			targetProxy = 38E8774FC5EB84C25BBEA0EA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2AF746C8752DD68D5D982F8F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				INFOPLIST_FILE = Relay/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = place.math.psst.relay;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		2D9C369E47F4141D8D2915EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Debug;
+		};
+		3E9C3D8F5B325BDB85399951 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = place.math.psst.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6FF8D1D5EEE50D670ABB75FD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = place.math.psst.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		8291AD7642BC65AAE5103A15 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				INFOPLIST_FILE = Relay/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = place.math.psst.relay;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		86860DF55A32326E616004F9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = place.math.psst;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		9396439044DF1A0A47BE3799 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = place.math.psst;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B2D5351F2B66330169DDE60A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3B63CE0D2FBBBBD19111C563 /* Build configuration list for PBXNativeTarget "PsstRelay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8291AD7642BC65AAE5103A15 /* Debug */,
+				2AF746C8752DD68D5D982F8F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9016A1A0D0B03D3EC444726B /* Build configuration list for PBXNativeTarget "Psst" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9396439044DF1A0A47BE3799 /* Debug */,
+				86860DF55A32326E616004F9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CA0ABD1BB1E8FBEA4C693CFC /* Build configuration list for PBXProject "Psst" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2D9C369E47F4141D8D2915EA /* Debug */,
+				B2D5351F2B66330169DDE60A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EA9E7D957CA37E4FEBE2B6CE /* Build configuration list for PBXNativeTarget "PsstWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6FF8D1D5EEE50D670ABB75FD /* Debug */,
+				3E9C3D8F5B325BDB85399951 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1A687171E9AAAFEF285AC6CE /* Project object */;
+}
