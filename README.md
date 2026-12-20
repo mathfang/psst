@@ -12,6 +12,18 @@ imagine you’re at dinner. a friend needs to reschedule. in one earbud you hear
 
 that’s the question behind psst. this iphone prototype lets you try the interaction with touch, haptics, and an optional voice call. the six scenarios are fictional. nothing gets sent, scheduled, or muted for real.
 
+## what happens after you point?
+
+this is part of the spatial computing work i’m starting with advait. his idea is to give a voice agent a pointer. when you say “that one,” you can show it exactly what you mean.
+
+i want to give that pointer a dial. **point to choose what. speak to say what you want to do. slide to find out how much.**
+
+imagine we’re designing a poster together on a shared “room computer.” i point at the background and say “let’s try a warmer red.” now i can sweep through shades while we watch, overshoot a little, and ease back to the one we both like. then i say “show us a few layouts,” and the same dial lets us flip between variants. nobody has to keep saying “more red,” “a little less,” “wait, go back.”
+
+psst is a software prototype of that dynamic control. on a personal device, the slider might move through days of the week. if you already know you want wednesday, say “wednesday.” if you’re still deciding, slide back and forth, feel each day click into place, then say “that one, after lunch.” voice and touch pick up where the other left off.
+
+the part i love is that you can start moving before you know the answer.
+
 ## try it with your thumb
 
 drag across the shapes on the home screen. tap **call** and watch them shrink into the queue. each one is a small decision.
